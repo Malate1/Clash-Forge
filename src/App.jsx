@@ -5,6 +5,7 @@ import Home from './pages/Home.jsx'
 import ClanPage from './pages/ClanPage.jsx'
 import PlayerPage from './pages/PlayerPage.jsx'
 import WarsPage from './pages/WarsPage.jsx'
+import BackToTopButton from './components/BackToTopButton.jsx'
 
 export default function App() {
   return (
@@ -51,6 +52,7 @@ export default function App() {
           </p>
         </div>
       </footer>
+      <BackToTopButton />
       <Analytics />
     </div>
   )
