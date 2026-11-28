@@ -310,6 +310,25 @@ img { max-width: 100%; }
   main { padding-left: .85rem; padding-right: .85rem; }
   .site-header img { width: 2rem; height: 2rem; }
   .theme-toggle { min-height: 2.75rem; padding: .55rem .65rem; font-size: .66rem; }
+  .clan-header-card {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 0 1rem !important;
+  }
+  .stat-panel {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--border) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: .5rem .25rem !important;
+  }
+  .stat-panel.stat-panel-accent {
+    border-left: 2px solid var(--gold) !important;
+    padding-left: .5rem !important;
+  }
   .font-clash.text-5xl,.font-clash.text-7xl {
     font-size: clamp(2.5rem,12vw,3.6rem);
     line-height: 1.02;
