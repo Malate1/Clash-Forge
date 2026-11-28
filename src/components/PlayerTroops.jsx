@@ -219,6 +219,27 @@ function Group({
 }
 
 function EquipmentCard({ equipment, townHallLevel }) {
+  const isOwned = Number(equipment.level) > 0;
+  if (!isOwned) {
+    return (
+      <div className="rounded-xl border border-slate-700/40 bg-slate-900/30 p-3 opacity-70">
+        <div className="flex items-center gap-2">
+          <ItemIcon
+            kind="equipment"
+            name={equipment.name}
+            className="h-7 w-7 shrink-0 grayscale opacity-50"
+          />
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-400">
+            {equipment.name}
+          </span>
+        </div>
+        <span className="mt-2 inline-flex rounded-md border border-slate-700 bg-slate-800/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">
+          Not acquired
+        </span>
+      </div>
+    );
+  }
+
   const townHallMax =
     armyMaxLevels.home[equipment.name]?.[townHallLevel - 1];
   const maxLevel = townHallMax || equipment.maxLevel;
@@ -293,20 +314,27 @@ function HeroEquipmentLoadout({ hero, townHallLevel }) {
 }
 
 function HeroEquipmentGroups({ equipment, townHallLevel }) {
-  if (!equipment.length) return null;
-
+  const acquiredEquipment = equipment.filter(
+    (item) => Number(item.level) > 0,
+  );
+  const availableEquipmentNames = new Set(Object.values(HERO_EQUIPMENT).flat());
+  const acquiredEquipmentByName = new Map(
+    acquiredEquipment.map((item) => [item.name, item]),
+  );
   const groupedEquipment = Object.entries(HERO_EQUIPMENT)
     .map(([hero, names]) => ({
       hero,
-      equipment: equipment.filter((item) => names.includes(item.name)),
-    }))
-    .filter((group) => group.equipment.length > 0);
-  const assignedEquipment = new Set(
-    groupedEquipment.flatMap((group) => group.equipment),
+      equipment: names.map(
+        (name) => acquiredEquipmentByName.get(name) || { name },
+      ),
+    }));
+  const unassignedEquipment = acquiredEquipment.filter(
+    (item) => !availableEquipmentNames.has(item.name),
   );
-  const unassignedEquipment = equipment.filter(
-    (item) => !assignedEquipment.has(item),
-  );
+  const availableEquipmentCount = availableEquipmentNames.size;
+  const acquiredAvailableEquipmentCount = acquiredEquipment.filter((item) =>
+    availableEquipmentNames.has(item.name),
+  ).length;
 
   return (
     <div>
@@ -316,7 +344,7 @@ function HeroEquipmentGroups({ equipment, townHallLevel }) {
             Hero Equipment
           </h3>
           <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-400 mt-1">
-            <span>Grouped by the hero that can use each item.</span>
+            <span>All available equipment by hero. Grayed items have not been acquired.</span>
             <a
               href="https://clashofclans.fandom.com/wiki/Hero_Equipment"
               target="_blank"
@@ -326,8 +354,11 @@ function HeroEquipmentGroups({ equipment, townHallLevel }) {
             </a>
           </div>
         </div>
-        <span className="text-xs px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 border border-slate-700 font-mono">
-          {equipment.length}
+        <span
+          title="Acquired equipment / available equipment"
+          className="text-xs px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 border border-slate-700 font-mono"
+        >
+          {acquiredAvailableEquipmentCount}/{availableEquipmentCount}
         </span>
       </div>
       <div className="space-y-6">
