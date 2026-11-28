@@ -3,16 +3,18 @@ import StatPanel from './StatPanel.jsx'
 import ItemIcon from './ItemIcon.jsx'
 import ExperienceBadge from './ExperienceBadge.jsx'
 import { formatNumber, roleLabel } from '../utils/format.js'
+import { getTotalExperienceAtLevel, MAX_EXPERIENCE_LEVEL } from '../utils/experience.js'
 
 const WAR_PREF_LABEL = { in: 'Opted in', out: 'Opted out' }
-const MAX_EXPERIENCE_LEVEL = 500
 
 export default function PlayerHeader({ player }) {
-  const rawExperienceLevel = Number(player.expLevel)
-  const experienceLevel = Number.isFinite(rawExperienceLevel)
-    ? Math.min(MAX_EXPERIENCE_LEVEL, Math.max(0, rawExperienceLevel))
-    : 0
-  const experienceProgress = Math.round((experienceLevel / MAX_EXPERIENCE_LEVEL) * 100)
+  const experienceLevel = Number(player.expLevel)
+  const currentExperience = getTotalExperienceAtLevel(experienceLevel)
+  const maximumExperience = getTotalExperienceAtLevel(MAX_EXPERIENCE_LEVEL)
+  const experienceProgress = currentExperience === null
+    ? 0
+    : Math.round((currentExperience / maximumExperience) * 100)
+  const formattedExperience = currentExperience === null ? '—' : formatNumber(currentExperience)
 
   return (
     <div className="bg-[#182030] border-2 border-slate-700/50 rounded-2xl p-5 sm:p-6 shadow-xl">
@@ -82,7 +84,11 @@ export default function PlayerHeader({ player }) {
           </div>
 
           <div className="mt-3 flex w-full max-w-sm items-center gap-2.5">
-            <ExperienceBadge level={player.expLevel} className="h-16 w-16 shrink-0" />
+            <ExperienceBadge
+              level={player.expLevel}
+              className="h-16 w-16 shrink-0"
+              textClassName="text-xl"
+            />
             <div className="min-w-0 flex-1">
               <div className="mb-1 flex items-center justify-between gap-2 text-xs">
                 <span className="font-bold uppercase tracking-wide text-slate-300">XP Level</span>
@@ -94,10 +100,10 @@ export default function PlayerHeader({ player }) {
                 role="progressbar"
                 aria-label="Overall XP level progress"
                 aria-valuemin={0}
-                aria-valuemax={MAX_EXPERIENCE_LEVEL}
-                aria-valuenow={experienceLevel}
+                aria-valuemax={maximumExperience}
+                aria-valuenow={currentExperience ?? 0}
                 className="h-3 overflow-hidden rounded-full border border-slate-700 bg-slate-800 shadow-inner"
-                title={`Overall XP level progress: ${experienceLevel}/${MAX_EXPERIENCE_LEVEL}`}
+                title={`Estimated total XP at level ${player.expLevel}: ${formattedExperience}`}
               >
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-sky-300 transition-[width]"
@@ -105,7 +111,16 @@ export default function PlayerHeader({ player }) {
                 />
               </div>
               <p className="mt-1 text-[10px] text-slate-500">
-                Overall level progress · {experienceProgress}% of level cap
+                {formattedExperience} XP at level start · {experienceProgress}% of level-500 total
+                {' · '}
+                <a
+                  href="https://clashofclans.fandom.com/wiki/Experience"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-cyan-300 hover:underline"
+                >
+                  XP data
+                </a>
               </p>
             </div>
           </div>

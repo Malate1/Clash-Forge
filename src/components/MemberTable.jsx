@@ -259,7 +259,11 @@ export default function MemberTable({ members = [] }) {
                     {roleLabel(m.role)}
                   </td>
                   <td className="px-4 py-3.5">
-                    <ExperienceBadge level={m.expLevel} className="h-7 w-7" />
+                    <ExperienceBadge
+                      level={m.expLevel}
+                      className="h-7 w-7"
+                      textClassName="text-[8px]"
+                    />
                   </td>
                   <td className="px-4 py-3.5 text-slate-300 whitespace-nowrap">
                     <div className="flex items-center gap-2">
