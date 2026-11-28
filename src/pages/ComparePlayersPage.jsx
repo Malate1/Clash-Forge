@@ -1,8 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CocApiError, getPlayer, normalizeTag } from '../api/coc.js'
+import ItemIcon from '../components/ItemIcon.jsx'
 import { comparePlayerItems } from '../utils/playerComparison.js'
 import { formatNumber } from '../utils/format.js'
+
+function itemIconKind(category) {
+  if (category === 'Hero') return 'hero'
+  if (category === 'Pet') return 'pet'
+  if (category === 'Spell') return 'spell'
+  if (category === 'Equipment') return 'equipment'
+  return 'troop'
+}
 
 function errorMessage(error) {
   return error instanceof CocApiError ? error.message : error?.message || 'Unexpected error while loading this profile.'
@@ -154,8 +163,18 @@ export default function ComparePlayersPage() {
                       return (
                         <tr key={row.id} className="border-t border-slate-700/30 text-slate-300">
                           <td className="px-4 py-2.5">
-                            <span className="block text-xs font-semibold text-slate-100">{row.name}</span>
-                            <span className="text-[10px] text-slate-500">{row.category} · {row.village === 'builderBase' ? 'Builder Base' : 'Home Village'}</span>
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              <ItemIcon
+                                kind={itemIconKind(row.category)}
+                                name={row.name}
+                                village={row.village}
+                                className="h-9 w-9"
+                              />
+                              <span className="min-w-0">
+                                <span className="block text-xs font-semibold text-slate-100">{row.name}</span>
+                                <span className="text-[10px] text-slate-500">{row.category} · {row.village === 'builderBase' ? 'Builder Base' : 'Home Village'}</span>
+                              </span>
+                            </span>
                           </td>
                           <td className="px-4 py-2.5 font-clash">{leftLevel}</td>
                           <td className="px-4 py-2.5 font-clash">{rightLevel}</td>
