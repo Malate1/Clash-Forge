@@ -5,33 +5,16 @@ import ExperienceBadge from "./ExperienceBadge.jsx";
 import { formatNumber, roleLabel } from "../utils/format.js";
 
 const WAR_PREF_LABEL = { in: "Opted in", out: "Opted out" };
+const CLASH_ASSET_BASE = "https://assets.clashk.ing";
 
-function StatIcon({ name }) {
-  const paths = {
-    trophy: <><path d="M7 3h6v4a3 3 0 0 1-6 0V3Z" /><path d="M7 5H4v2a3 3 0 0 0 3 3m6-5h3v2a3 3 0 0 1-3 3m-3 0v4m-3 2h6m-5-2h4" /></>,
-    star: <path d="m10 2 2.4 5 5.5.8-4 3.9.9 5.5-4.8-2.6-4.8 2.6.9-5.5-4-3.9 5.5-.8L10 2Z" />,
-    sword: <><path d="m4 16 9-9m-2-2 2-2 4 4-2 2m-5-1 4 4m-8 1-2 2 2 2 2-2" /><path d="m12 4 4 4" /></>,
-    shield: <path d="M10 2 17 5v5c0 4-3 6.5-7 8-4-1.5-7-4-7-8V5l7-3Z" />,
-    donation: <><path d="M10 16V4m-4 4 4-4 4 4" /><path d="M4 13v4h12v-4" /></>,
-    builder: <><path d="m4 14 8-8m-5 5 4 4m1-11 2-2 4 4-2 2M3 16l2 2 2-2" /></>,
-    capital: <><path d="m10 2 7 4v8l-7 4-7-4V6l7-4Z" /><path d="m7 10 2 2 4-4" /></>,
-    league: <><path d="M10 2 12.5 7l5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8L10 2Z" /><path d="M7 20h6" /></>,
-    builderLeague: <><path d="m10 2 2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8L10 2Z" /><path d="M4 20h12" /></>
-  }
-
+function StatIcon({ path }) {
   return (
-    <svg
-      viewBox="0 0 20 20"
-      className="h-5 w-5 text-amber-400"
-      fill={name === 'star' || name === 'trophy' ? 'currentColor' : 'none'}
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {paths[name]}
-    </svg>
+    <img
+      src={`${CLASH_ASSET_BASE}${path}`}
+      alt=""
+      className="h-5 w-5 object-contain"
+      loading="lazy"
+    />
   )
 }
 
@@ -151,32 +134,32 @@ export default function PlayerHeader({ player }) {
             label="Trophies"
             value={formatNumber(player.trophies)}
             accent
-            icon={<StatIcon name="trophy" />}
+            icon={<StatIcon path="/icons/Icon_HV_Trophy.png" />}
           />
           <StatPanel
             label="Best trophies"
             value={formatNumber(player.bestTrophies)}
-            icon={<StatIcon name="trophy" />}
+            icon={<StatIcon path="/icons/Icon_HV_Trophy_Best.png" />}
           />
           <StatPanel
             label="War stars"
             value={formatNumber(player.warStars)}
-            icon={<StatIcon name="star" />}
+            icon={<StatIcon path="/icons/Icon_HV_Attack_Star.png" />}
           />
           <StatPanel
             label="Attack wins"
             value={formatNumber(player.attackWins)}
-            icon={<StatIcon name="sword" />}
+            icon={<StatIcon path="/icons/Icon_HV_Attack.png" />}
           />
           <StatPanel
             label="Defense wins"
             value={formatNumber(player.defenseWins)}
-            icon={<StatIcon name="shield" />}
+            icon={<StatIcon path="/icons/Icon_HV_Shield.png" />}
           />
           <StatPanel
             label="Donations sent / received"
             value={`${formatNumber(player.donations)} / ${formatNumber(player.donationsReceived)}`}
-            icon={<StatIcon name="donation" />}
+            icon={<StatIcon path="/buildings/home-village/clan_castle/level_1.webp" />}
           />
         </div>
       </div>
@@ -190,34 +173,34 @@ export default function PlayerHeader({ player }) {
           <StatPanel
             label="Builder hall level"
             value={player.builderHallLevel ?? "—"}
-            icon={<StatIcon name="builder" />}
+            icon={<StatIcon path={`/buildings/builder-base/builder_hall/level_${player.builderHallLevel || 1}.webp`} />}
           />
           <StatPanel
             label="Builder trophies"
             value={formatNumber(player.builderBaseTrophies)}
-            icon={<StatIcon name="builder" />}
+            icon={<StatIcon path="/bot/icons/versus_trophy.png" />}
           />
           <StatPanel
             label="Best builder trophies"
             value={formatNumber(player.bestBuilderBaseTrophies)}
-            icon={<StatIcon name="builder" />}
+            icon={<StatIcon path="/bot/icons/versus_trophy.png" />}
           />
           <StatPanel
             label="Builder base league"
             value={player.builderBaseLeague?.name || "—"}
-            icon={<StatIcon name="builderLeague" />}
+            icon={<StatIcon path="/icons/Icon_BB_Star.png" />}
           />
           <StatPanel
             label="Multiplayer league tier"
             value={player.leagueTier?.name || "—"}
             icon={player.leagueTier?.iconUrls?.small || player.leagueTier?.iconUrls?.large
               ? <img src={player.leagueTier.iconUrls.small || player.leagueTier.iconUrls.large} alt="" className="h-5 w-5 object-contain" />
-              : <StatIcon name="league" />}
+              : <StatIcon path="/icons/Icon_HV_Trophy.png" />}
           />
           <StatPanel
             label="Capital gold contributed"
             value={formatNumber(player.clanCapitalContributions)}
-            icon={<StatIcon name="capital" />}
+            icon={<StatIcon path="/resources/capital_gold.webp" />}
           />
         </div>
       </div>
