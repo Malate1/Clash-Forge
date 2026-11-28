@@ -12,7 +12,7 @@ export default function Home() {
         </p>
       </div>
 
-      <h1 className="font-clash text-5xl sm:text-7xl font-normal text-white uppercase tracking-wider leading-[1.03] mb-6">
+      <h1 className="font-clash text-4xl sm:text-7xl font-normal text-white uppercase tracking-wider leading-[1.03] mb-6">
         Clash data,
         <br />
         without the clutter
