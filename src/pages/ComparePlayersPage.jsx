@@ -24,9 +24,25 @@ function PlayerSummary({ player, side }) {
       <h2 className="mt-1 break-words font-clash text-xl text-slate-100">{player.name}</h2>
       <p className="font-mono text-xs text-slate-400">{player.tag}</p>
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-        <div><span className="text-slate-500">Town Hall</span><strong className="ml-2 text-slate-100">{player.townHallLevel ?? '—'}</strong></div>
+        <div className="flex min-w-0 items-center gap-1">
+          {player.townHallLevel != null && (
+            <ItemIcon kind="townhall" level={player.townHallLevel} className="h-6 w-6" />
+          )}
+          <span className="text-slate-500">Town Hall</span>
+          <strong className="text-slate-100">{player.townHallLevel ?? '—'}</strong>
+        </div>
         <div><span className="text-slate-500">Trophies</span><strong className="ml-2 text-slate-100">{formatNumber(player.trophies)}</strong></div>
-        <div className="col-span-2 truncate"><span className="text-slate-500">Clan</span><strong className="ml-2 text-slate-100">{player.clan?.name || 'No clan'}</strong></div>
+        <div className="col-span-2 flex min-w-0 items-center gap-1.5">
+          <span className="shrink-0 text-slate-500">Clan</span>
+          {player.clan?.badgeUrls?.small || player.clan?.badgeUrls?.medium ? (
+            <img
+              src={player.clan.badgeUrls.small || player.clan.badgeUrls.medium}
+              alt=""
+              className="h-5 w-5 shrink-0 object-contain"
+            />
+          ) : null}
+          <strong className="truncate text-slate-100">{player.clan?.name || 'No clan'}</strong>
+        </div>
       </div>
     </div>
   )
