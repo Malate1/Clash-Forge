@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ItemIcon from './ItemIcon.jsx'
+import ExperienceBadge from './ExperienceBadge.jsx'
 import { formatNumber, roleLabel } from '../utils/format.js'
 import { toastError, toastSuccess } from '../utils/notifications.js'
 
@@ -49,7 +50,7 @@ const COLUMNS = [
   { key: 'clanRank', label: '#' },
   { key: 'name', label: 'Name' },
   { key: 'role', label: 'Role' },
-  { key: 'expLevel', label: 'XP Level' },
+  { key: 'expLevel', label: 'XP' },
   { key: 'leagueTier', label: 'League Tier' },
   { key: 'trophies', label: 'Trophies' },
   { key: 'builderBaseTrophies', label: 'Builder Trophies' },
@@ -257,8 +258,8 @@ export default function MemberTable({ members = [] }) {
                   <td className="px-4 py-3.5 text-slate-300 font-medium whitespace-nowrap">
                     {roleLabel(m.role)}
                   </td>
-                  <td className="px-4 py-3.5 text-slate-300 font-semibold">
-                    XP {formatNumber(m.expLevel)}
+                  <td className="px-4 py-3.5">
+                    <ExperienceBadge level={m.expLevel} className="h-7 w-7" />
                   </td>
                   <td className="px-4 py-3.5 text-slate-300 whitespace-nowrap">
                     <div className="flex items-center gap-2">

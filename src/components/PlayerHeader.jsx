@@ -1,11 +1,19 @@
 import { Link } from 'react-router-dom'
 import StatPanel from './StatPanel.jsx'
 import ItemIcon from './ItemIcon.jsx'
-import { formatNumber, roleLabel, thColor, trophyTier } from '../utils/format.js'
+import ExperienceBadge from './ExperienceBadge.jsx'
+import { formatNumber, roleLabel } from '../utils/format.js'
 
 const WAR_PREF_LABEL = { in: 'Opted in', out: 'Opted out' }
+const MAX_EXPERIENCE_LEVEL = 500
 
 export default function PlayerHeader({ player }) {
+  const rawExperienceLevel = Number(player.expLevel)
+  const experienceLevel = Number.isFinite(rawExperienceLevel)
+    ? Math.min(MAX_EXPERIENCE_LEVEL, Math.max(0, rawExperienceLevel))
+    : 0
+  const experienceProgress = Math.round((experienceLevel / MAX_EXPERIENCE_LEVEL) * 100)
+
   return (
     <div className="bg-[#182030] border-2 border-slate-700/50 rounded-2xl p-5 sm:p-6 shadow-xl">
       <div className="flex flex-col sm:flex-row gap-5 sm:items-center">
@@ -37,14 +45,6 @@ export default function PlayerHeader({ player }) {
           </div>
 
           <div className="mt-2 text-sm text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-            <span className="text-slate-200">
-              XP Level {formatNumber(player.expLevel)}
-            </span>
-            {/* <span className="text-slate-600">·</span> */}
-            {/* <span className="text-[#ffc800] font-semibold">
-              {trophyTier(player.trophies)} league
-            </span> */}
-
             {player.clan && (
               <>
                 <span className="text-slate-600">·</span>
@@ -79,6 +79,35 @@ export default function PlayerHeader({ player }) {
                 </span>
               </>
             )}
+          </div>
+
+          <div className="mt-3 flex w-full max-w-sm items-center gap-2.5">
+            <ExperienceBadge level={player.expLevel} className="h-16 w-16 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                <span className="font-bold uppercase tracking-wide text-slate-300">XP Level</span>
+                <span className="font-clash text-sm text-slate-100">
+                  {player.expLevel == null ? '—' : formatNumber(player.expLevel)}
+                </span>
+              </div>
+              <div
+                role="progressbar"
+                aria-label="Overall XP level progress"
+                aria-valuemin={0}
+                aria-valuemax={MAX_EXPERIENCE_LEVEL}
+                aria-valuenow={experienceLevel}
+                className="h-3 overflow-hidden rounded-full border border-slate-700 bg-slate-800 shadow-inner"
+                title={`Overall XP level progress: ${experienceLevel}/${MAX_EXPERIENCE_LEVEL}`}
+              >
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-sky-300 transition-[width]"
+                  style={{ width: `${experienceProgress}%` }}
+                />
+              </div>
+              <p className="mt-1 text-[10px] text-slate-500">
+                Overall level progress · {experienceProgress}% of level cap
+              </p>
+            </div>
           </div>
 
           {/* Player Labels */}
