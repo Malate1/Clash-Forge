@@ -253,6 +253,45 @@ function EquipmentCard({ equipment, townHallLevel }) {
   );
 }
 
+function HeroEquipmentLoadout({ hero, townHallLevel }) {
+  if (!Array.isArray(hero.equipment) || hero.equipment.length === 0) return null;
+
+  return (
+    <div className="mt-3 border-t border-slate-700/60 pt-2">
+      <p className="mb-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
+        Equipped
+      </p>
+      <div className="grid grid-cols-2 gap-1.5">
+        {hero.equipment.map((equipment) => {
+          const townHallMax =
+            armyMaxLevels.home[equipment.name]?.[townHallLevel - 1];
+          const maxLevel = townHallMax || equipment.maxLevel;
+
+          return (
+            <div
+              key={equipment.name}
+              className="flex min-w-0 items-center gap-1.5 rounded-lg bg-slate-900/50 px-1.5 py-1"
+              title={`${equipment.name} · Level ${equipment.level}/${maxLevel}`}
+            >
+              <ItemIcon
+                kind="equipment"
+                name={equipment.name}
+                className="h-5 w-5 shrink-0"
+              />
+              <span className="min-w-0 flex-1 truncate text-[10px] text-slate-300">
+                {equipment.name}
+              </span>
+              <span className="shrink-0 font-clash text-[10px] text-slate-400">
+                {equipment.level}/{maxLevel}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function HeroEquipmentGroups({ equipment, townHallLevel }) {
   if (!equipment.length) return null;
 
@@ -408,6 +447,12 @@ export default function PlayerTroops({ player }) {
         village="home"
         maxLevelLabel={homeMaxLevelLabel}
         hallLevel={player.townHallLevel}
+        renderExtra={(hero) => (
+          <HeroEquipmentLoadout
+            hero={hero}
+            townHallLevel={player.townHallLevel}
+          />
+        )}
       />
 
       {/* Hero Pets */}
