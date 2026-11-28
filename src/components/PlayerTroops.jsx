@@ -1,5 +1,5 @@
 import ItemIcon from "./ItemIcon.jsx";
-import { isHeroPet, isSuperTroop } from "../utils/troops.js";
+import { isHeroPet, isSquad, isSuperTroop } from "../utils/troops.js";
 import armyMaxLevels from "../utils/armyMaxLevels.json";
 
 // Known Siege Machines
@@ -371,8 +371,10 @@ export default function PlayerTroops({ player }) {
   // Categorize home village troops into distinct groups
   const pets = allHomeTroops.filter((t) => isHeroPet(t.name));
   const siegeMachines = allHomeTroops.filter((t) => SIEGE_NAMES.has(t.name));
+  const squads = allHomeTroops.filter((t) => isSquad(t.name));
   const standardTroops = allHomeTroops.filter(
-    (t) => !isHeroPet(t.name) && !SIEGE_NAMES.has(t.name),
+    (t) =>
+      !isHeroPet(t.name) && !SIEGE_NAMES.has(t.name) && !isSquad(t.name),
   );
   const elixirTroops = standardTroops.filter((t) =>
     ELIXIR_TROOP_NAMES.has(t.name),
@@ -440,7 +442,25 @@ export default function PlayerTroops({ player }) {
         maxLevelLabel={homeMaxLevelLabel}
         hallLevel={player.townHallLevel}
       />
-      
+      <Group
+        title="Squads"
+        items={squads}
+        kind="troop"
+        village="home"
+        badge={squads.length}
+        reference="https://clashofclans.fandom.com/wiki/Squads"
+        maxLevelLabel={homeMaxLevelLabel}
+        hallLevel={player.townHallLevel}
+      />
+      <Group
+        title="Other Troops"
+        items={otherTroops}
+        kind="troop"
+        village="home"
+        badge={otherTroops.length}
+        maxLevelLabel={homeMaxLevelLabel}
+        hallLevel={player.townHallLevel}
+      />
 
       {/* Siege Machines Separator */}
       <Group
