@@ -452,7 +452,7 @@ export default function PlayerTroops({ player }) {
         maxLevelLabel={homeMaxLevelLabel}
         hallLevel={player.townHallLevel}
       />
-      <Group
+      {/* <Group
         title="Other Troops"
         items={otherTroops}
         kind="troop"
@@ -460,7 +460,7 @@ export default function PlayerTroops({ player }) {
         badge={otherTroops.length}
         maxLevelLabel={homeMaxLevelLabel}
         hallLevel={player.townHallLevel}
-      />
+      /> */}
 
       {/* Siege Machines Separator */}
       <Group
