@@ -4,6 +4,7 @@ import { formatDateTime, warStateLabel } from '../utils/format.js'
 import { makeRegularWarKey, archiveRegularWar } from '../utils/warArchive.js'
 import { makeWarPlanBackup, parseWarPlanBackup, readWarPlan, saveWarPlan } from '../utils/warPlan.js'
 import { Swal, toastError, toastSuccess } from '../utils/notifications.js'
+import ItemIcon from './ItemIcon.jsx'
 import WarAttackDetails from './WarAttackDetails.jsx'
 
 function SideCard({ side, accent = false, attacksPerMember }) {
@@ -125,7 +126,54 @@ function SideCard({ side, accent = false, attacksPerMember }) {
   )
 }
 
-function MatchupMember({ member, attacksPerMember, isOurClan }) {
+function sortedMemberAttacks(member, limit) {
+  return [...(member?.attacks || [])]
+    .map((attack, index) => ({ attack, index }))
+    .sort((a, b) => {
+      const aOrder = Number(a.attack.order)
+      const bOrder = Number(b.attack.order)
+      if (Number.isFinite(aOrder) && Number.isFinite(bOrder)) return aOrder - bOrder
+      return a.index - b.index
+    })
+    .slice(0, limit)
+    .map(({ attack }) => attack)
+}
+
+function bestWarAttack(attacks) {
+  return attacks.reduce((best, attack) =>
+    !best ||
+    (attack.stars ?? 0) > (best.stars ?? 0) ||
+    ((attack.stars ?? 0) === (best.stars ?? 0) &&
+      (attack.destructionPercentage ?? 0) > (best.destructionPercentage ?? 0))
+      ? attack
+      : best, null)
+}
+
+function mapAttacksByDefender(side) {
+  const attacksByDefender = new Map()
+  for (const attacker of side?.members || []) {
+    for (const attack of attacker.attacks || []) {
+      const defenderTag = normalizeWarTag(attack.defenderTag)
+      if (!defenderTag) continue
+      const attacks = attacksByDefender.get(defenderTag) || []
+      attacks.push(attack)
+      attacksByDefender.set(defenderTag, attacks)
+    }
+  }
+  return attacksByDefender
+}
+
+function AttackStars({ count }) {
+  const stars = Math.max(0, Math.min(3, Math.floor(Number(count) || 0)))
+  return (
+    <span aria-label={`${stars} of 3 stars`} className="whitespace-nowrap">
+      <span className="text-[#ffc800]">{'★'.repeat(stars)}</span>
+      <span className="text-slate-600">{'★'.repeat(3 - stars)}</span>
+    </span>
+  )
+}
+
+function MatchupMember({ member, attacksPerMember, isOurClan, targets, incomingAttacks = [] }) {
   if (!member) {
     return (
       <div className="min-w-0 rounded-lg border border-dashed border-slate-800 px-2 py-2.5 text-center text-xs text-slate-600 sm:px-3">
@@ -134,18 +182,10 @@ function MatchupMember({ member, attacksPerMember, isOurClan }) {
     )
   }
 
-  const attacks = member.attacks || []
-  const bestAttack = attacks.reduce(
-    (best, attack) =>
-      !best ||
-      (attack.stars ?? 0) > (best.stars ?? 0) ||
-      ((attack.stars ?? 0) === (best.stars ?? 0) &&
-        (attack.destructionPercentage ?? 0) >
-          (best.destructionPercentage ?? 0))
-        ? attack
-        : best,
-    null,
-  )
+  const attacks = sortedMemberAttacks(member, attacksPerMember)
+  const bestIncomingAttack = bestWarAttack(incomingAttacks)
+  const slots = Array.from({ length: attacksPerMember }, (_, index) => attacks[index] || null)
+  const wasThreeStarred = Number(bestIncomingAttack?.stars) >= 3
 
   return (
     <div className={`min-w-0 rounded-lg border px-2 py-2 sm:px-3 ${
@@ -154,22 +194,59 @@ function MatchupMember({ member, attacksPerMember, isOurClan }) {
         : 'border-slate-700/50 bg-[#0d121d]'
     }`}>
       <div className="flex min-w-0 items-center justify-between gap-1.5">
+      <span className="flex min-w-0 items-center gap-1.5">
+        {member.townhallLevel != null ? (
+          <ItemIcon
+            kind="townhall"
+            level={member.townhallLevel}
+            className="h-6 w-6"
+          />
+        ) : (
+          <span className="shrink-0 text-[10px] text-slate-500">TH —</span>
+        )}
         <span className="min-w-0 truncate text-xs font-semibold text-slate-100 sm:text-sm" title={member.name}>
           {member.name || 'Unknown'}
         </span>
-        <span className="shrink-0 rounded border border-slate-700 bg-slate-800 px-1 py-0.5 text-[10px] font-mono text-slate-300">
-          TH{member.townhallLevel ?? '—'}
         </span>
+      <span className="shrink-0 font-mono text-[9px] text-slate-500">#{member.mapPosition ?? '—'}</span>
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-1 text-[10px] text-slate-400 sm:text-xs">
-        <span>{attacks.length}/{attacksPerMember} attacks</span>
-        {bestAttack ? (
-          <span className="whitespace-nowrap font-semibold text-[#ffc800]">
-            {bestAttack.stars ?? 0}★ · {bestAttack.destructionPercentage ?? 0}%
-          </span>
-        ) : (
-          <span className="text-slate-500">Not attacked</span>
-        )}
+    <div className="mt-1.5 grid grid-cols-1 gap-1 min-[480px]:grid-cols-2">
+      {slots.map((attack, index) => {
+        const target = attack ? targets.get(normalizeWarTag(attack.defenderTag)) : null
+        const targetName = target?.name || attack?.defenderTag || ''
+        return (
+          <div key={index} className="min-w-0 rounded border border-slate-700/40 bg-slate-900/40 px-1.5 py-1">
+            <p className="text-[9px] font-bold uppercase tracking-wide text-slate-500">Attack {index + 1}</p>
+            {attack ? (
+              <>
+                <p className="truncate text-[10px] font-semibold text-slate-200" title={targetName}>
+                  {target ? `#${target.mapPosition ?? '—'} ${target.name || 'Unknown'}` : targetName}
+                </p>
+                <div className="flex items-center justify-between gap-1 text-[10px]">
+                  <AttackStars count={attack.stars} />
+                  <span className="shrink-0 text-slate-400">{attack.destructionPercentage ?? 0}%</span>
+                </div>
+              </>
+            ) : (
+              <p className="text-[10px] text-slate-500">No attack</p>
+            )}
+          </div>
+        )
+      })}
+    </div>
+    <div className={`mt-1.5 flex min-w-0 items-center justify-between gap-1 rounded px-1.5 py-1 text-[9px] ${
+      wasThreeStarred ? 'bg-emerald-500/10 text-emerald-300' : 'bg-slate-900/40 text-slate-400'
+    }`}>
+      <span className="truncate">{isOurClan ? 'Enemy best hit' : 'Our best hit'}</span>
+      {bestIncomingAttack ? (
+        <span className="flex shrink-0 items-center gap-1">
+          <AttackStars count={bestIncomingAttack.stars} />
+          <span>{bestIncomingAttack.destructionPercentage ?? 0}%</span>
+          <strong>{wasThreeStarred ? '3-starred' : 'Not 3-starred'}</strong>
+        </span>
+      ) : (
+        <span className="shrink-0">No incoming hits</span>
+      )}
       </div>
     </div>
   )
@@ -195,6 +272,10 @@ function WarRosterMatchups({ us, them, attacksPerMember }) {
   const opponentPositionMap = new Map(
     opponentMembers.map((member, index) => [member.mapPosition ?? index + 1, member]),
   )
+  const ourMembersByTag = new Map(ourMembers.map((member) => [normalizeWarTag(member.tag), member]))
+  const opponentMembersByTag = new Map(opponentMembers.map((member) => [normalizeWarTag(member.tag), member]))
+  const attacksAgainstOur = mapAttacksByDefender(them)
+  const attacksAgainstThem = mapAttacksByDefender(us)
 
   return (
     <section className="overflow-hidden rounded-xl border-2 border-slate-700/60 bg-[#182030] shadow-md">
@@ -239,6 +320,8 @@ function WarRosterMatchups({ us, them, attacksPerMember }) {
               member={ourPositionMap.get(position)}
               attacksPerMember={attacksPerMember}
               isOurClan
+              targets={opponentMembersByTag}
+              incomingAttacks={attacksAgainstOur.get(normalizeWarTag(ourPositionMap.get(position)?.tag)) || []}
             />
             <span className="flex items-center justify-center font-mono text-[10px] font-bold text-slate-500 sm:text-xs">
               #{position}
@@ -246,6 +329,8 @@ function WarRosterMatchups({ us, them, attacksPerMember }) {
             <MatchupMember
               member={opponentPositionMap.get(position)}
               attacksPerMember={attacksPerMember}
+              targets={ourMembersByTag}
+              incomingAttacks={attacksAgainstThem.get(normalizeWarTag(opponentPositionMap.get(position)?.tag)) || []}
             />
           </div>
         ))}
