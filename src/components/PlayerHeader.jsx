@@ -22,11 +22,11 @@ export default function PlayerHeader({ player }) {
     currentExperience === null ? "—" : formatNumber(currentExperience);
 
   return (
-    <div className="bg-[#182030] border-2 border-slate-700/50 rounded-2xl p-5 sm:p-6 shadow-xl">
-      <div className="flex flex-col sm:flex-row gap-5 sm:items-center">
+    <div className="bg-[#182030] border-2 border-slate-700/50 rounded-2xl p-3 sm:p-6 shadow-xl">
+      <div className="flex flex-row items-start gap-3 sm:items-center sm:gap-5">
         {/* Town Hall Image Banner */}
         {/* Town Hall Image Banner */}
-        <div className="w-20 h-20 shrink-0 flex items-center justify-center">
+        <div className="w-14 h-14 sm:w-20 sm:h-20 shrink-0 flex items-center justify-center">
           <ItemIcon
             kind="townhall"
             level={player.townHallLevel}
@@ -158,11 +158,11 @@ export default function PlayerHeader({ player }) {
       </div>
 
       {/* Home village stats */}
-      <div className="mt-6">
+      <div className="mt-4 sm:mt-6">
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
           Home Village Stats
         </p>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
           <StatPanel
             label="Trophies"
             value={formatNumber(player.trophies)}
@@ -193,7 +193,7 @@ export default function PlayerHeader({ player }) {
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
           Builder Base & Capital
         </p>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
           <StatPanel
             label="Builder hall level"
             value={player.builderHallLevel ?? "—"}

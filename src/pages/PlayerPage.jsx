@@ -37,7 +37,7 @@ export default function PlayerPage() {
   if (!player) return null
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 space-y-8 animate-in fade-in duration-300">
+    <div className="mx-auto max-w-6xl px-0 sm:px-6 py-2 sm:py-8 space-y-4 sm:space-y-8 animate-in fade-in duration-300">
       <PlayerHeader player={player} />
       <PreviousRankedLeague player={player} />
       <PlayerProgressHistory player={player} />
