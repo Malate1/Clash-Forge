@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import ItemIcon from './ItemIcon.jsx'
-import { isSuperTroop } from '../utils/troops.js'
+import { isHeroPet, isSuperTroop } from '../utils/troops.js'
 import armyMaxLevels from '../utils/armyMaxLevels.json'
 
 const FILTERS = ['All', 'Heroes', 'Troops', 'Spells', 'Equipment']
@@ -28,7 +28,7 @@ export default function UpgradeGapPlanner({ player }) {
           level,
           maxLevel,
           category,
-          kind,
+          kind: kind === 'troop' && isHeroPet(item.name) ? 'pet' : kind,
           village,
           remaining: maxLevel - level,
           progress: Math.min(100, Math.round((level / maxLevel) * 100)),

@@ -7,8 +7,8 @@ function toSnakeCase(name) {
   return name
     .toString()
     .toLowerCase()
-    .replace(/[^a-z0-9]/g, '_')
-    .replace(/_+/g, '_')
+    .replace(/[.'’]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_|_$/g, '')
 }
 

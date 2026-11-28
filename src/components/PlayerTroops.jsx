@@ -1,22 +1,6 @@
 import ItemIcon from "./ItemIcon.jsx";
-import { isSuperTroop } from "../utils/troops.js";
+import { isHeroPet, isSuperTroop } from "../utils/troops.js";
 import armyMaxLevels from "../utils/armyMaxLevels.json";
-
-// Known Hero Pets (from Supercell API player.troops array)
-const PET_NAMES = new Set([
-  "L.A.S.S.I",
-  "Electro Owl",
-  "Mighty Yak",
-  "Unicorn",
-  "Frosty",
-  "Diggy",
-  "Poison Lizard",
-  "Phoenix",
-  "Sneezy",
-  "Spirit Fox",
-	"Angry Jelly",
-  "Greedy Raven",
-]);
 
 // Known Siege Machines
 const SIEGE_NAMES = new Set([
@@ -385,10 +369,10 @@ export default function PlayerTroops({ player }) {
     : null;
 
   // Categorize home village troops into distinct groups
-  const pets = allHomeTroops.filter((t) => PET_NAMES.has(t.name));
+  const pets = allHomeTroops.filter((t) => isHeroPet(t.name));
   const siegeMachines = allHomeTroops.filter((t) => SIEGE_NAMES.has(t.name));
   const standardTroops = allHomeTroops.filter(
-    (t) => !PET_NAMES.has(t.name) && !SIEGE_NAMES.has(t.name),
+    (t) => !isHeroPet(t.name) && !SIEGE_NAMES.has(t.name),
   );
   const elixirTroops = standardTroops.filter((t) =>
     ELIXIR_TROOP_NAMES.has(t.name),
