@@ -1,8 +1,40 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Swal, toastError, toastSuccess } from '../utils/notifications.js'
+import armyMaxLevels from '../utils/armyMaxLevels.json'
 
 const STORAGE_KEY = 'clash-forge-village-export'
 const VILLAGES_STORAGE_KEY = 'clash-forge-village-exports'
+const VILLAGE_BACKUP_FORMAT = 'clash-forge-village-backup'
+const VILLAGE_BACKUP_VERSION = 1
+
+function isValidUpgradePlan(plan) {
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan)) return false
+  if (plan.queueIds !== undefined &&
+    (!Array.isArray(plan.queueIds) || plan.queueIds.some((id) => typeof id !== 'string'))) return false
+  if (plan.builderCount !== undefined && plan.builderCount !== null &&
+    (!Number.isInteger(plan.builderCount) || plan.builderCount < 1 || plan.builderCount > 10)) return false
+  for (const key of ['timeDiscount', 'costDiscount']) {
+    if (plan[key] !== undefined &&
+      (!Number.isFinite(plan[key]) || plan[key] < 0 || plan[key] > 50)) return false
+  }
+  return true
+}
+
+function normalizeUpgradePlan(plan) {
+  const saved = plan && typeof plan === 'object' && !Array.isArray(plan) ? plan : {}
+  const normalizeDiscount = (value) => {
+    const discount = Number(value)
+    return Number.isFinite(discount) ? Math.min(50, Math.max(0, discount)) : 0
+  }
+  return {
+    queueIds: Array.isArray(saved.queueIds) ? saved.queueIds.filter((id) => typeof id === 'string') : [],
+    builderCount: Number.isInteger(saved.builderCount) && saved.builderCount >= 1 && saved.builderCount <= 10
+      ? saved.builderCount
+      : null,
+    timeDiscount: normalizeDiscount(saved.timeDiscount),
+    costDiscount: normalizeDiscount(saved.costDiscount),
+  }
+}
 
 function firstValue(obj, keys) {
   for (const key of keys) {
@@ -335,6 +367,96 @@ function getOnlineUpgradeData(upgrade) {
   return request
 }
 
+async function fetchProgressCap(item, townHallLevel) {
+  const knownHomeLevels = armyMaxLevels.home?.[item.name]
+  const knownHomeCap = Number(knownHomeLevels?.[townHallLevel - 1])
+  const knownHomeMax = Number.isFinite(knownHomeCap) && knownHomeCap > 0
+    ? Math.max(...knownHomeLevels.filter((level) => Number(level) > 0))
+    : null
+
+  for (const url of itemDataPathCandidates(item)) {
+    try {
+      const response = await fetch(url)
+      if (!response.ok) continue
+      const data = await response.json()
+      if (Number(data.dataId) !== Number(item.dataId) || !Array.isArray(data.levels)) continue
+
+      const levels = data.levels
+        .map((level) => ({
+          level: Number(level.level),
+          townHall: Number(level.townHallRequired ?? level.townHallLevelRequired),
+        }))
+        .filter((level) => Number.isFinite(level.level) && level.level > 0)
+      const availableHalls = Array.isArray(data.availablePerTownHall)
+        ? data.availablePerTownHall.map((entry) => Number(entry.townHallLevel)).filter(Number.isFinite)
+        : []
+      const referenceCoversTownHall = !availableHalls.length || Math.max(...availableHalls) >= townHallLevel
+      const verifiedHalls = levels.map((level) => level.townHall).filter(Number.isFinite)
+      const levelsCoverTownHall = verifiedHalls.length > 0 && townHallLevel <= Math.max(...verifiedHalls)
+      const canUseReferenceCap = referenceCoversTownHall && levelsCoverTownHall
+      const availableLevels = levels.filter(
+        (level) => Number.isFinite(level.townHall) && level.townHall <= townHallLevel,
+      )
+      const maxLevel = Math.max(...availableLevels.map((level) => level.level))
+      const overallMaxLevel = Math.max(...levels.map((level) => level.level))
+      const upgradeLevels = Object.fromEntries(data.levels.map((level) => {
+        const levelNumber = Number(level.level)
+        return [levelNumber, {
+          durationMs: upgradeTargetTimeMilliseconds(level.buildTime || level.upgradeTime || level.researchTime),
+          cost: level.buildCost ?? level.upgradeCost ?? level.researchCost ?? null,
+          costResource: level.buildCostResource || level.upgradeCostResource || level.researchCostResource || null,
+          townHallRequired: Number(level.townHallRequired ?? level.townHallLevelRequired),
+        }]
+      }).filter(([levelNumber]) => Number.isFinite(levelNumber)))
+      if (canUseReferenceCap && Number.isFinite(maxLevel) && maxLevel > 0) {
+        return { maxLevel, overallMaxLevel, upgradeLevels }
+      }
+      if (knownHomeMax) return { maxLevel: knownHomeCap, overallMaxLevel: knownHomeMax, upgradeLevels }
+    } catch {
+      // Try the next candidate path when an item-data file is unavailable.
+    }
+  }
+
+  if (knownHomeMax) {
+    return { maxLevel: knownHomeCap, overallMaxLevel: knownHomeMax, upgradeLevels: {} }
+  }
+
+  return null
+}
+
+function makeProgressItems(village) {
+  const items = []
+  EXPORT_COLLECTIONS.forEach(({ key, label }) => {
+    const occurrences = new Map()
+    const entries = Array.isArray(village?.[key]) ? village[key] : []
+    entries.forEach((entry) => {
+      const dataId = firstValue(entry, ['data', 'id'])
+      if (dataId === null) return
+      const occurrence = occurrences.get(dataId) || 0
+      occurrences.set(dataId, occurrence + 1)
+      const id = `${key}:${dataId}:${occurrence}`
+      const name = formatDataId(dataId)
+      const rawLevel = firstValue(entry, ['lvl', 'level'])
+      const exportedLevel = rawLevel === null ? null : Number(rawLevel)
+      items.push({
+        id,
+        dataId,
+        dataCollection: key,
+        category: label,
+        name,
+        kind: key === 'buildings' ? 'building'
+          : key === 'traps' ? 'trap'
+            : key === 'heroes' ? 'hero'
+              : key === 'pets' ? 'pet'
+                : key === 'spells' ? 'spell' : 'troop',
+        level: Number.isFinite(exportedLevel) ? exportedLevel : null,
+        isManual: false,
+      })
+    })
+  })
+  return items
+}
+
 function extractRealExportUpgrades(data) {
   if (!data || typeof data !== 'object') return []
 
@@ -345,17 +467,21 @@ function extractRealExportUpgrades(data) {
 
   EXPORT_COLLECTIONS.forEach(({ key, label }) => {
     const entries = Array.isArray(data[key]) ? data[key] : []
+    const occurrences = new Map()
 
-    entries.forEach((entry, index) => {
+    entries.forEach((entry) => {
+      const dataId = firstValue(entry, ['data', 'id'])
+      const occurrence = occurrences.get(dataId) || 0
+      occurrences.set(dataId, occurrence + 1)
       const timer = Number(entry && entry.timer)
       if (!Number.isFinite(timer) || timer <= 0) return
 
       const endAt = exportTimestamp + (timer * 1000)
       const level = firstValue(entry, ['lvl', 'level'])
-      const dataId = firstValue(entry, ['data', 'id'])
 
       upgrades.push({
-        id: `${key}-${dataId}-${index}-${timer}`,
+        id: `${key}-${dataId}-${occurrence}-${timer}`,
+        itemId: `${key}:${dataId}:${occurrence}`,
         category: label,
         dataCollection: key,
         name: formatDataId(dataId),
@@ -481,11 +607,26 @@ export function useVillageExport() {
   })
   const selected = saved.villages.find((entry) => entry.id === saved.selectedId) || saved.villages[0] || null
   const village = selected?.data || null
+  const manualLevels = selected?.manualLevels && typeof selected.manualLevels === 'object'
+    ? selected.manualLevels
+    : {}
+  const upgradePlan = normalizeUpgradePlan(selected?.upgradePlan)
   const importedAt = selected?.importedAt || null
   const raw = selected ? JSON.stringify(selected.data) : ''
 
   const upgrades = useMemo(() => village ? extractUpgrades(village) : [], [village])
   const builderCount = useMemo(() => village ? extractBuilderCount(village) : null, [village])
+
+  function persistVillages(villages, selectedId = saved.selectedId) {
+    try {
+      localStorage.setItem(VILLAGES_STORAGE_KEY, JSON.stringify(villages))
+      setSaved({ villages, selectedId })
+      return true
+    } catch {
+      toastError('Could not save this village data in browser storage. Free some browser storage and try again.', 'Save failed')
+      return false
+    }
+  }
 
   function importVillage(value) {
     const cleaned = String(value || '').trim()
@@ -507,8 +648,9 @@ export function useVillageExport() {
       const id = tag
         ? `tag:${tag}`
         : `village:${now}:${Math.random().toString(36).slice(2, 8)}`
-      const record = { id, data, importedAt: now }
       const existingIndex = saved.villages.findIndex((entry) => entry.id === id)
+      const existing = existingIndex < 0 ? null : saved.villages[existingIndex]
+      const record = { ...existing, id, data, importedAt: now }
       const villages = existingIndex < 0
         ? [...saved.villages, record]
         : saved.villages.map((entry, index) => index === existingIndex ? record : entry)
@@ -554,9 +696,89 @@ export function useVillageExport() {
     return true
   }
 
+  function updateManualLevel(itemId, level) {
+    const villages = saved.villages.map((entry) => {
+      if (entry.id !== selectedVillageId) return entry
+      const manualLevels = { ...(entry.manualLevels || {}) }
+      if (level === null) delete manualLevels[itemId]
+      else manualLevels[itemId] = level
+      return { ...entry, manualLevels }
+    })
+    return persistVillages(villages)
+  }
+
+  function updateUpgradePlan(patch) {
+    const villages = saved.villages.map((entry) => entry.id === selectedVillageId
+      ? { ...entry, upgradePlan: { ...normalizeUpgradePlan(entry.upgradePlan), ...patch } }
+      : entry)
+    return persistVillages(villages)
+  }
+
+  async function importBackup(value) {
+    let backup
+    try {
+      backup = JSON.parse(value)
+    } catch {
+      toastError('The selected file is not valid JSON.', 'Backup restore failed')
+      return false
+    }
+
+    if (
+      backup?.format !== VILLAGE_BACKUP_FORMAT ||
+      backup?.version !== VILLAGE_BACKUP_VERSION ||
+      !Array.isArray(backup.villages) ||
+      backup.villages.some((entry) =>
+        !entry || typeof entry.id !== 'string' || !entry.data ||
+        typeof entry.data !== 'object' || Array.isArray(entry.data) ||
+        (entry.manualLevels !== undefined &&
+          (!entry.manualLevels || typeof entry.manualLevels !== 'object' || Array.isArray(entry.manualLevels) ||
+            Object.values(entry.manualLevels).some((level) => !Number.isInteger(level) || level < 1))) ||
+        (entry.upgradePlan !== undefined &&
+          !isValidUpgradePlan(entry.upgradePlan))
+      )
+    ) {
+      toastError('This is not a supported Clash Forge village backup.', 'Backup restore failed')
+      return false
+    }
+
+    const conflicts = backup.villages.filter((entry) =>
+      saved.villages.some((existing) => existing.id === entry.id),
+    ).length
+    if (conflicts) {
+      const confirmation = await Swal.fire({
+        title: 'Replace saved village copies?',
+        text: `${conflicts} matching village${conflicts === 1 ? '' : 's'} will be replaced by the backup. Other saved villages will be kept.`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Restore backup',
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: '#2a77f4',
+        background: 'var(--surface-strong)',
+        color: 'var(--text)',
+        reverseButtons: true,
+      })
+      if (!confirmation.isConfirmed) return false
+    }
+
+    const villages = [...saved.villages]
+    backup.villages.forEach((entry) => {
+      const existingIndex = villages.findIndex((villageEntry) => villageEntry.id === entry.id)
+      if (existingIndex < 0) villages.push(entry)
+      else villages[existingIndex] = entry
+    })
+    const selectedId = backup.selectedId && villages.some((entry) => entry.id === backup.selectedId)
+      ? backup.selectedId
+      : saved.selectedId || villages[0]?.id || ''
+    if (!persistVillages(villages, selectedId)) return false
+    toastSuccess(`${backup.villages.length} village${backup.villages.length === 1 ? '' : 's'} restored.`, 'Backup restored')
+    return true
+  }
+
   return {
     raw,
     village,
+    manualLevels,
+    upgradePlan,
     villages: saved.villages,
     selectedVillageId: selected?.id || '',
     upgrades,
@@ -565,6 +787,9 @@ export function useVillageExport() {
     importVillage,
     selectVillage,
     clearVillage,
+    updateManualLevel,
+    updateUpgradePlan,
+    importBackup,
   }
 }
 
@@ -592,6 +817,8 @@ export default function VillageImport() {
   const {
     raw,
     village,
+    manualLevels,
+    upgradePlan,
     villages,
     selectedVillageId,
     upgrades,
@@ -600,6 +827,9 @@ export default function VillageImport() {
     importVillage,
     selectVillage,
     clearVillage,
+    updateManualLevel,
+    updateUpgradePlan,
+    importBackup,
   } = useVillageExport()
   const [open, setOpen] = useState(!raw)
   const [text, setText] = useState('')
@@ -624,6 +854,40 @@ export default function VillageImport() {
       toastError('Clipboard access is unavailable. Paste the JSON into the import box instead.', 'Could not read clipboard')
     } finally {
       setPasting(false)
+    }
+  }
+
+  function downloadBackup() {
+    try {
+      const backup = {
+        format: VILLAGE_BACKUP_FORMAT,
+        version: VILLAGE_BACKUP_VERSION,
+        exportedAt: new Date().toISOString(),
+        selectedId: selectedVillageId,
+        villages,
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `clash-forge-villages-${new Date().toISOString().slice(0, 10)}.json`
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      toastSuccess('Your village backup was downloaded. Keep it somewhere safe.', 'Backup downloaded')
+    } catch {
+      toastError('Could not create a backup download in this browser.', 'Backup failed')
+    }
+  }
+
+  async function restoreBackup(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    try {
+      await importBackup(await file.text())
+    } catch {
+      toastError('Could not read the selected backup file.', 'Backup restore failed')
+    } finally {
+      event.target.value = ''
     }
   }
 
@@ -665,7 +929,7 @@ export default function VillageImport() {
             <h2 className="font-clash text-2xl sm:text-3xl text-white uppercase tracking-wide">
               {villages.length ? 'Village Exports' : 'Upload Village Export'}
             </h2>
-            <p className="text-slate-400 text-sm mt-1">Add one JSON export per village, then compare their progress.</p>
+            <p className="text-slate-400 text-sm mt-1">Track exported levels and active upgrades. Your village data stays in this browser.</p>
           </div>
 
           <div className="village-import-actions flex flex-wrap gap-2">
@@ -680,6 +944,17 @@ export default function VillageImport() {
               <button onClick={() => setOpen((value) => !value)} className="rounded-xl border border-slate-700/60 px-4 py-2.5 text-slate-300 text-xs font-bold uppercase tracking-wider hover:bg-slate-800/40">
                 {open ? 'Close Import' : '+ Add Another Village'}
               </button>
+            )}
+            {villages.length > 0 && (
+              <>
+                <button type="button" onClick={downloadBackup} className="rounded-xl border border-emerald-500/30 px-4 py-2.5 text-emerald-300 text-xs font-bold uppercase tracking-wider hover:bg-emerald-500/10">
+                  Download Backup
+                </button>
+                <label className="rounded-xl border border-slate-700/60 px-4 py-2.5 text-center text-slate-300 text-xs font-bold uppercase tracking-wider hover:bg-slate-800/40 cursor-pointer">
+                  Restore Backup
+                  <input type="file" accept=".json,application/json" className="sr-only" onChange={restoreBackup} />
+                </label>
+              </>
             )}
           </div>
         </div>
@@ -697,7 +972,7 @@ export default function VillageImport() {
                 className="w-full resize-y rounded-xl border border-slate-700/60 bg-slate-950/40 p-3 text-xs font-mono text-slate-200 outline-none"
               />
               <div className="village-import-footer flex flex-wrap items-center justify-between gap-3 mt-3">
-                <p className="text-xs text-slate-500">Each import adds a village or updates the same village tag. Data stays in this browser.</p>
+                <p className="text-xs text-slate-500">Each import adds a village or updates the same village tag. Village data and manual progress edits stay in this browser.</p>
                 <div className="flex gap-2">
                   <button onClick={() => { if (importVillage(text)) { setOpen(false); setText('') } }} className="rounded-lg bg-[#ffc800] px-4 py-2 text-xs font-black uppercase text-slate-950">
                     {villages.length ? 'Add / Update Village' : 'Import Village'}
@@ -749,7 +1024,17 @@ export default function VillageImport() {
 
           {comparing
             ? <VillageComparison villages={villages} />
-            : <VillageDashboard key={selectedVillageId} village={village} stats={stats} upgrades={upgrades} builderCount={builderCount} />}
+            : <VillageDashboard
+              key={selectedVillageId}
+              village={village}
+              manualLevels={manualLevels}
+              upgradePlan={upgradePlan}
+              onUpdateManualLevel={updateManualLevel}
+              onUpdateUpgradePlan={updateUpgradePlan}
+              stats={stats}
+              upgrades={upgrades}
+              builderCount={builderCount}
+            />}
         </div>
       )}
     </section>
@@ -872,7 +1157,16 @@ function ComparisonVillageCard({ stats, selectedId, excludeId, onSelect, village
   )
 }
 
-function VillageDashboard({ village, stats, upgrades, builderCount }) {
+function VillageDashboard({
+  village,
+  manualLevels,
+  upgradePlan,
+  onUpdateManualLevel,
+  onUpdateUpgradePlan,
+  stats,
+  upgrades,
+  builderCount,
+}) {
   const [activeTab, setActiveTab] = useState('Overview')
   const now = Date.now()
   const tag = village?.tag || 'Unknown village'
@@ -899,7 +1193,7 @@ function VillageDashboard({ village, stats, upgrades, builderCount }) {
     ['Traps', stats?.traps || 0, 'trap', traps[0]],
     ['Pets', stats?.pets || 0, 'pet', army.find((item) => item.kind === 'pet')],
   ]
-  const tabs = ['Overview', 'Upgrades', 'Buildings', 'Army']
+  const tabs = ['Overview', 'Progress', 'Upgrades', 'Buildings', 'Army']
 
   return (
     <div className="village-tracker plate p-4 sm:p-6 text-left">
@@ -956,11 +1250,514 @@ function VillageDashboard({ village, stats, upgrades, builderCount }) {
             </div>
           </div>
         </div>}
+        {activeTab === 'Progress' && (
+          <VillageProgress
+            village={village}
+            manualLevels={manualLevels}
+            upgradePlan={upgradePlan}
+            upgrades={upgrades}
+            builderCount={builderCount}
+            townHallLevel={Number(stats?.townHall)}
+            onUpdateManualLevel={onUpdateManualLevel}
+            onUpdateUpgradePlan={onUpdateUpgradePlan}
+          />
+        )}
         {activeTab === 'Upgrades' && <BuilderUpgrades upgrades={upgrades} builderCount={builderCount} />}
         {activeTab === 'Buildings' && <VillageItemGrid title="Buildings & Traps" items={[
           ...buildings.map((item) => ({ ...item, category: 'Building', kind: 'building' })), ...traps,
         ]} empty="No buildings or traps found in this export." />}
         {activeTab === 'Army' && <VillageItemGrid title="Army" items={army} empty="No heroes, troops, spells, pets, or siege machines found in this export." />}
+      </div>
+    </div>
+  )
+}
+
+function VillageProgress({
+  village,
+  manualLevels,
+  upgradePlan,
+  upgrades,
+  builderCount,
+  townHallLevel,
+  onUpdateManualLevel,
+  onUpdateUpgradePlan,
+}) {
+  const [caps, setCaps] = useState({})
+  const [loading, setLoading] = useState(true)
+  const [filter, setFilter] = useState('All')
+  const [view, setView] = useState('Checklist')
+  const [selectedCandidate, setSelectedCandidate] = useState('')
+  const inventory = useMemo(() => makeProgressItems(village), [village])
+  const items = useMemo(() => {
+    const manual = manualLevels || {}
+    return inventory.map((item) => {
+      const manualLevel = Number(manual[item.id])
+      return {
+        ...item,
+        level: manual[item.id] !== undefined && Number.isFinite(manualLevel)
+          ? manualLevel
+          : item.level,
+        isManual: manual[item.id] !== undefined,
+      }
+    })
+  }, [inventory, manualLevels])
+  const capRequests = useMemo(() => {
+    const unique = new Map()
+    inventory.forEach((item) => unique.set(`${item.dataCollection}:${item.dataId}`, item))
+    return [...unique.entries()]
+  }, [inventory])
+
+  useEffect(() => {
+    let cancelled = false
+    setCaps({})
+    if (!Number.isFinite(townHallLevel) || townHallLevel < 1 || !capRequests.length) {
+      setLoading(false)
+      return () => { cancelled = true }
+    }
+
+    setLoading(true)
+    async function loadCaps() {
+      try {
+        for (let offset = 0; offset < capRequests.length; offset += 8) {
+          const batch = await Promise.all(capRequests.slice(offset, offset + 8).map(async ([key, item]) => [
+            key,
+            await fetchProgressCap(item, townHallLevel),
+          ]))
+          if (cancelled) return
+          setCaps((current) => ({ ...current, ...Object.fromEntries(batch) }))
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    loadCaps().catch(() => {
+      if (!cancelled) toastError('Could not load some Town Hall cap data. Those items will remain ungraded.', 'Progress data unavailable')
+    })
+    return () => { cancelled = true }
+  }, [capRequests, townHallLevel])
+
+  const categories = [...new Set(items.map((item) => item.category))]
+  const categoryStats = categories.map((category) => {
+    const knownItems = items.filter((item) =>
+      item.category === category &&
+      item.level !== null &&
+      caps[`${item.dataCollection}:${item.dataId}`]?.maxLevel,
+    )
+    const maxed = knownItems.filter((item) =>
+      Number(item.level) >= caps[`${item.dataCollection}:${item.dataId}`].maxLevel,
+    ).length
+    return { category, maxed, total: knownItems.length }
+  })
+  const filteredItems = items.filter((item) => {
+    const cap = caps[`${item.dataCollection}:${item.dataId}`]
+    if (filter === 'Not maxed') return cap && item.level !== null && Number(item.level) < cap.maxLevel
+    if (filter === 'Maxed') return cap && item.level !== null && Number(item.level) >= cap.maxLevel
+    if (categories.includes(filter)) return item.category === filter
+    return true
+  })
+  const plan = upgradePlan || {}
+  const timeDiscount = Math.min(50, Math.max(0, Number(plan.timeDiscount) || 0))
+  const costDiscount = Math.min(50, Math.max(0, Number(plan.costDiscount) || 0))
+  const activeItemIds = new Set(upgrades.map((upgrade) => upgrade.itemId).filter(Boolean))
+  const candidates = items.flatMap((item) => {
+    const cap = caps[`${item.dataCollection}:${item.dataId}`]
+    const targetLevel = Number(item.level) + 1
+    const target = cap?.upgradeLevels?.[targetLevel]
+    if (
+      !cap?.maxLevel ||
+      item.level === null ||
+      !Number.isFinite(Number(item.level)) ||
+      targetLevel > cap.maxLevel ||
+      !target ||
+      !Number.isFinite(target.durationMs) ||
+      target.durationMs <= 0 ||
+      activeItemIds.has(item.id)
+    ) return []
+    return [{
+      ...item,
+      targetLevel,
+      durationMs: Math.round(target.durationMs * (1 - timeDiscount / 100)),
+      baseDurationMs: target.durationMs,
+      cost: target.cost === null || target.cost === undefined || !Number.isFinite(Number(target.cost))
+        ? null
+        : Math.round(Number(target.cost) * (1 - costDiscount / 100)),
+      costResource: target.costResource,
+      isLaboratory: ['units', 'spells', 'siege_machines'].includes(item.dataCollection),
+    }]
+  })
+  const queueIds = Array.isArray(plan.queueIds) ? plan.queueIds : []
+  const queuedItems = queueIds.map((id, queueIndex) => {
+    const item = candidates.find((candidate) => candidate.id === id)
+    return item ? { ...item, queueIndex } : null
+  }).filter(Boolean)
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Village progress views">
+        {['Checklist', 'Upgrade planner'].map((option) => (
+          <button
+            type="button"
+            key={option}
+            aria-pressed={view === option}
+            onClick={() => setView(option)}
+            className={`rounded-lg border px-3 py-2 text-xs font-bold uppercase tracking-wide ${
+              view === option ? 'border-[#ffc800]/50 bg-amber-500/10 text-[#ffc800]' : 'border-slate-700 text-slate-400 hover:bg-slate-800'
+            }`}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+      {view === 'Upgrade planner' && (
+        <UpgradePlanner
+          candidates={candidates}
+          queueIds={queueIds}
+          queuedItems={queuedItems}
+          activeUpgrades={upgrades}
+          builderCount={builderCount}
+          loading={loading}
+          upgradePlan={plan}
+          timeDiscount={timeDiscount}
+          costDiscount={costDiscount}
+          selectedCandidate={selectedCandidate}
+          onSelectCandidate={setSelectedCandidate}
+          onUpdatePlan={onUpdateUpgradePlan}
+        />
+      )}
+      {view === 'Checklist' && <>
+      <div className="village-upgrades-card">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h4 className="font-clash text-xl text-white uppercase tracking-wide">Town Hall {townHallLevel || '—'} Progress</h4>
+            <p className="mt-1 text-xs text-slate-400">
+              Max levels use Town Hall requirements from the game-data reference. Manual level changes are saved only in this browser.
+            </p>
+          </div>
+          <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300">
+            Browser-only
+          </span>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          {categoryStats.map(({ category, maxed, total }) => (
+            <div key={category} className="rounded-xl border border-slate-700/40 bg-slate-900/30 px-3 py-2.5">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">{category}</p>
+              <p className="mt-1 font-clash text-lg text-slate-100">
+                {loading ? '…' : total ? `${maxed}/${total}` : '—'}
+              </p>
+              <p className="text-[10px] text-slate-500">
+                {loading ? 'Loading caps' : total ? `${Math.round((maxed / total) * 100)}% maxed at TH${townHallLevel}` : 'No cap data available'}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="village-upgrades-card">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 className="font-clash text-xl text-white uppercase tracking-wide">Item checklist</h4>
+            <p className="mt-1 text-xs text-slate-400">Based on items present in this export; unbuilt items are not inferred.</p>
+          </div>
+          <select
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            aria-label="Filter progress items"
+            className="rounded-lg border border-slate-700 bg-[#0f141e] px-3 py-2 text-xs font-semibold text-slate-100"
+          >
+            {['All', 'Not maxed', 'Maxed', ...categories].map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
+          </select>
+        </div>
+
+        {loading && <p className="mt-4 text-sm text-slate-400">Loading Town Hall level caps…</p>}
+        {!loading && !items.length && <p className="mt-4 text-sm text-slate-400">No item levels were found in this village export.</p>}
+        {!loading && items.length > 0 && (
+          <div className="village-item-grid mt-4">
+            {filteredItems.map((item) => {
+              const cap = caps[`${item.dataCollection}:${item.dataId}`]
+              const level = item.level === null ? Number.NaN : Number(item.level)
+              const maxLevel = cap?.maxLevel
+              const maxed = maxLevel && Number.isFinite(level) && level >= maxLevel
+              const optionMax = Math.max(maxLevel || 0, Number.isFinite(level) ? level : 0)
+              return (
+                <div className="village-item-card" key={item.id}>
+                  <span className="village-item-icon"><VillageItemIcon kind={item.kind} name={item.name} level={level} /></span>
+                  <div className="min-w-0 flex-1">
+                    <strong>{item.name}</strong>
+                    <small>{item.category} · {maxLevel ? `TH${townHallLevel} max ${maxLevel}` : 'TH cap unavailable'}</small>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <label className="text-[10px] text-slate-500" htmlFor={`village-progress-${item.id}`}>Level</label>
+                      <select
+                        id={`village-progress-${item.id}`}
+                        value={Number.isFinite(level) ? level : ''}
+                        disabled={!maxLevel}
+                        onChange={(event) => onUpdateManualLevel(item.id, Number(event.target.value))}
+                        className="rounded border border-slate-700 bg-[#0f141e] px-1.5 py-1 text-xs text-slate-100 disabled:opacity-50"
+                      >
+                        {!Number.isFinite(level) && <option value="">Unknown</option>}
+                        {Array.from({ length: optionMax }, (_, index) => index + 1).map((value) => (
+                          <option key={value} value={value}>{value}</option>
+                        ))}
+                      </select>
+                      {maxed && <span className="text-[10px] font-bold text-amber-300">Maxed</span>}
+                      {item.isManual && (
+                        <button
+                          type="button"
+                          onClick={() => onUpdateManualLevel(item.id, null)}
+                          className="ml-auto text-[10px] font-semibold text-slate-500 underline hover:text-slate-200"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+        {!loading && items.length > 0 && !filteredItems.length && (
+          <p className="mt-4 text-sm text-slate-400">No items match this filter.</p>
+        )}
+      </div>
+      </>}
+    </div>
+  )
+}
+
+function makeUpgradeSchedule(queue, activeUpgrades, builderCount) {
+  const count = Number(builderCount)
+  if (!Number.isInteger(count) || count < 1 || count > 10) return null
+
+  const now = Date.now()
+  const remainingTime = (upgrade) => Math.max(0, Number(upgrade.endAt) - now)
+  const isLabUpgrade = (upgrade) => ['units', 'spells', 'siege_machines'].includes(upgrade.dataCollection)
+  const builderSlots = Array(count).fill(0)
+  const activeBuilderTimes = activeUpgrades
+    .filter((upgrade) => !isLabUpgrade(upgrade))
+    .map(remainingTime)
+    .sort((a, b) => b - a)
+  if (activeBuilderTimes.length > count) {
+    builderSlots.fill(Math.max(...activeBuilderTimes))
+  } else {
+    activeBuilderTimes.forEach((time, index) => { builderSlots[index] = time })
+  }
+  let labAvailableAt = Math.max(0, ...activeUpgrades.filter(isLabUpgrade).map(remainingTime))
+
+  const items = queue.map((item) => {
+    if (item.isLaboratory) {
+      const startsAt = labAvailableAt
+      labAvailableAt += item.durationMs
+      return { itemId: item.id, worker: 'Lab', startsAt: now + startsAt, endsAt: now + labAvailableAt }
+    }
+
+    let builderIndex = 0
+    for (let index = 1; index < builderSlots.length; index += 1) {
+      if (builderSlots[index] < builderSlots[builderIndex]) builderIndex = index
+    }
+    const startsAt = builderSlots[builderIndex]
+    builderSlots[builderIndex] += item.durationMs
+    return {
+      itemId: item.id,
+      worker: `Builder ${builderIndex + 1}`,
+      startsAt: now + startsAt,
+      endsAt: now + builderSlots[builderIndex],
+    }
+  })
+
+  return { builderCount: count, items }
+}
+
+function UpgradePlanner({
+  candidates,
+  queueIds,
+  queuedItems,
+  activeUpgrades,
+  builderCount,
+  loading,
+  upgradePlan,
+  timeDiscount,
+  costDiscount,
+  selectedCandidate,
+  onSelectCandidate,
+  onUpdatePlan,
+}) {
+  const planBuilderCount = upgradePlan.builderCount == null ? builderCount : upgradePlan.builderCount
+  const schedule = makeUpgradeSchedule(queuedItems, activeUpgrades, planBuilderCount)
+  const resourceTotals = queuedItems.reduce((totals, item) => {
+    if (item.cost === null || !Number.isFinite(item.cost)) return totals
+    const resource = item.costResource || 'Unspecified'
+    totals[resource] = (totals[resource] || 0) + item.cost
+    return totals
+  }, {})
+  const bestTimeSave = [...candidates].sort((a, b) => b.baseDurationMs - a.baseDurationMs)[0]
+
+  function moveItem(index, direction) {
+    const next = [...queueIds]
+    const targetIndex = index + direction
+    if (targetIndex < 0 || targetIndex >= next.length) return
+    ;[next[index], next[targetIndex]] = [next[targetIndex], next[index]]
+    onUpdatePlan({ queueIds: next })
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="village-upgrades-card">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h4 className="font-clash text-xl text-white uppercase tracking-wide">Builder & Lab Planner</h4>
+            <p className="mt-1 text-xs text-slate-400">Queue next-level upgrades and estimate builder/lab finish times and costs.</p>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              Builders
+              <input
+                type="number"
+                min="1"
+                max="10"
+                step="1"
+                value={upgradePlan.builderCount ?? builderCount ?? ''}
+                placeholder="Set"
+                onChange={(event) => {
+                  const value = event.target.value
+                  if (value === '') onUpdatePlan({ builderCount: null })
+                  else {
+                    const count = Number(value)
+                    if (Number.isInteger(count) && count >= 1 && count <= 10) onUpdatePlan({ builderCount: count })
+                  }
+                }}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-2 py-2 text-sm text-slate-100"
+              />
+            </label>
+            <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              Time discount %
+              <input
+                type="number"
+                min="0"
+                max="50"
+                step="1"
+                value={timeDiscount}
+                onChange={(event) => onUpdatePlan({ timeDiscount: Math.min(50, Math.max(0, Number(event.target.value) || 0)) })}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-2 py-2 text-sm text-slate-100"
+              />
+            </label>
+            <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              Cost discount %
+              <input
+                type="number"
+                min="0"
+                max="50"
+                step="1"
+                value={costDiscount}
+                onChange={(event) => onUpdatePlan({ costDiscount: Math.min(50, Math.max(0, Number(event.target.value) || 0)) })}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-2 py-2 text-sm text-slate-100"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <select
+            value={selectedCandidate}
+            onChange={(event) => onSelectCandidate(event.target.value)}
+            disabled={loading}
+            aria-label="Choose an upgrade to queue"
+            className="rounded-lg border border-slate-700 bg-[#0f141e] px-3 py-2 text-sm text-slate-100"
+          >
+            <option value="">{loading ? 'Loading upgrade data…' : candidates.length ? 'Choose a next-level upgrade…' : 'No upgrades with complete data'}</option>
+            {candidates.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name} · {item.level}→{item.targetLevel} · {formatRemaining(item.baseDurationMs)}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={!selectedCandidate || queueIds.includes(selectedCandidate)}
+            onClick={() => {
+              if (!selectedCandidate || queueIds.includes(selectedCandidate)) return
+              onUpdatePlan({ queueIds: [...queueIds, selectedCandidate] })
+            }}
+            className="rounded-lg bg-[#ffc800] px-4 py-2 text-xs font-black uppercase text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Add to queue
+          </button>
+        </div>
+        <p className="mt-3 text-[11px] text-slate-500">
+          Estimates use the community upgrade dataset and your entered discounts. Resource balances, event eligibility, and magic-item inventory are not available from the export.
+        </p>
+      </div>
+
+      {bestTimeSave && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="village-side-card">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#ffc800]">Best Book Time Savings</p>
+            <p className="mt-2 text-sm font-bold text-slate-100">{bestTimeSave.name} · {bestTimeSave.level} → {bestTimeSave.targetLevel}</p>
+            <p className="mt-1 text-xs text-slate-400">A matching book could skip about {formatRemaining(bestTimeSave.baseDurationMs)}.</p>
+          </div>
+          <div className="village-side-card">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#ffc800]">Best Hammer Time Savings</p>
+            <p className="mt-2 text-sm font-bold text-slate-100">{bestTimeSave.name} · {bestTimeSave.level} → {bestTimeSave.targetLevel}</p>
+            <p className="mt-1 text-xs text-slate-400">
+              {bestTimeSave.cost === null ? 'A matching hammer could skip the upgrade time.' : `A matching hammer could skip ${formatUpgradeCost(bestTimeSave.cost)} ${bestTimeSave.costResource || ''} and the upgrade time.`}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="village-upgrades-card">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="font-clash text-xl text-white uppercase tracking-wide">Planned Queue</h4>
+            <p className="mt-1 text-xs text-slate-400">
+              {schedule ? `Finish estimates start after current upgrades; ${schedule.builderCount} builders and one lab are simulated.` : 'Set your builder count to simulate builder availability.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(resourceTotals).map(([resource, amount]) => (
+              <span key={resource} className="rounded-full border border-slate-700 px-2.5 py-1 text-[10px] font-bold text-slate-300">
+                {formatUpgradeCost(amount)} {resource}
+              </span>
+            ))}
+          </div>
+        </div>
+        {queueIds.some((id) => !queuedItems.some((item) => item.id === id)) && (
+          <div className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
+            <p className="text-xs text-amber-200">Some planned items are no longer available from this export or its current level data.</p>
+            <div className="mt-2 space-y-1">
+              {queueIds.filter((id) => !queuedItems.some((item) => item.id === id)).map((id) => (
+                <div key={id} className="flex items-center justify-between gap-2 text-xs text-slate-300">
+                  <span>{formatDataId(Number(id.split(':')[1]))}</span>
+                  <button type="button" onClick={() => onUpdatePlan({ queueIds: queueIds.filter((queuedId) => queuedId !== id) })} className="text-[10px] font-semibold text-slate-400 underline hover:text-white">Remove</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {!queuedItems.length && <p className="mt-4 text-sm text-slate-400">Add upgrades to build a personal queue.</p>}
+        {queuedItems.length > 0 && (
+          <div className="mt-4 space-y-2">
+            {queuedItems.map((item, index) => {
+              const planned = schedule?.items[index]
+              return (
+                <div key={item.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-700/40 bg-slate-900/30 p-3">
+                  <span className="font-clash text-sm text-[#ffc800]">#{index + 1}</span>
+                  <span className="min-w-0 flex-1 text-sm font-semibold text-slate-100">
+                    {item.name} · {item.level} → {item.targetLevel}
+                  </span>
+                  <span className="text-xs text-slate-400">{formatRemaining(item.durationMs)}</span>
+                  {planned && <span className="text-xs text-emerald-300">{planned.worker} · {new Date(planned.endsAt).toLocaleString()}</span>}
+                  <div className="flex gap-1">
+                    <button type="button" disabled={item.queueIndex === 0} onClick={() => moveItem(item.queueIndex, -1)} aria-label={`Move ${item.name} up`} className="rounded border border-slate-700 px-2 py-1 text-xs text-slate-300 disabled:opacity-30">↑</button>
+                    <button type="button" disabled={item.queueIndex === queueIds.length - 1} onClick={() => moveItem(item.queueIndex, 1)} aria-label={`Move ${item.name} down`} className="rounded border border-slate-700 px-2 py-1 text-xs text-slate-300 disabled:opacity-30">↓</button>
+                    <button type="button" onClick={() => onUpdatePlan({ queueIds: queueIds.filter((id) => id !== item.id) })} className="rounded border border-red-500/30 px-2 py-1 text-xs text-red-300">Remove</button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )

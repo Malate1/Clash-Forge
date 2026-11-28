@@ -28,6 +28,12 @@ export default function PlayerHeader({ player }) {
             <span className="text-slate-400 font-mono text-xs tracking-wider">
               {player.tag}
             </span>
+            <Link
+              to={`/compare?a=${encodeURIComponent(String(player.tag || '').replace(/^#/, ''))}`}
+              className="rounded-lg border border-slate-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#ffc800] transition-colors hover:bg-slate-800"
+            >
+              Compare player
+            </Link>
           </div>
 
           <div className="mt-2 text-sm text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">

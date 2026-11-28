@@ -1,9 +1,8 @@
-# Clash Forge — Clash of Clans clan &amp; player lookup
+# Clash Forge — Clash of Clans planning tools
 
-A React + Tailwind site for looking up Clash of Clans clans and players by tag — no
-account or login required. Search a clan tag to see its roster, war record and points
-(similar to what Clash Ninja shows on a clan page); search a player tag to see town
-hall, heroes, troops, spells and achievement progress.
+A React + Tailwind site for looking up Clash of Clans clans and players by tag, planning
+war attacks, tracking village upgrades, and comparing public player profiles — no
+Clash Forge account or login required.
 
 ## Why there's a `server/` folder
 
@@ -55,12 +54,22 @@ Open the printed local URL. Search a clan tag (e.g. `#2PP`) or a player tag
 src/
   api/coc.js          fetch client for the proxy (normalizeTag, getClan, getPlayer, ...)
   components/          Navbar, SearchBar, ClanHeader, MemberTable, PlayerHeader, ...
-  pages/                Home, ClanPage, PlayerPage (react-router routes)
-  utils/format.js      number/role/league formatting helpers
+  pages/                Home, ClanPage, PlayerPage, WarsPage, ComparePlayersPage
+  utils/                formatters, war-plan storage, and player-comparison helpers
 server/
   index.js              Express proxy: /api/clans/:tag, /api/clans/:tag/members,
                         /api/clans/:tag/currentwar, /api/players/:tag
 ```
+
+## Local-first features
+
+- Imported village exports, manual level corrections, and upgrade queues are saved in
+  this browser. Download a village backup to move or protect that data.
+- Player progress check-ins and war attack assignments are also stored in browser
+  storage. War plans can be exported and imported to share them explicitly.
+- Player comparison fetches public profiles on demand and does not save the comparison.
+- Local data is not synced to an account or another browser. Clearing this browser's
+  site data removes it, so keep downloaded backups somewhere safe.
 
 ## Notes on data
 
@@ -70,14 +79,8 @@ server/
 - Town hall level per member depends on the API returning `townHallLevel` on each
   clan-member record; the roster table quietly hides the town hall marker if it's
   missing rather than showing a broken icon.
-- No game art assets are bundled (Supercell doesn't license them for third-party use);
-  town hall and troop levels are shown as numbers with a color-coded marker instead.
-
-## Extending it
-
-Natural next additions, all just new proxy routes + pages:
-- Current war detail page (`/api/clans/:tag/currentwar` is already proxied)
-- Clan war league group (`/clans/:tag/currentwar/leaguegroup`)
+- The village tracker only grades items represented in the imported export. It does
+  not infer unbuilt structures, and max-level comparisons depend on available
+  Town Hall-specific reference data.
 - Player search by name isn't supported by the official API (it only supports lookup
-  by exact tag) — that's why this app, like the API itself, is tag-based rather than
-  a free-text player search.
+  by exact tag), so player lookup and comparison use tags rather than free-text names.

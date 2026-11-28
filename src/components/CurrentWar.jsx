@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatDateTime, warStateLabel } from '../utils/format.js'
-import { archiveRegularWar } from '../utils/warArchive.js'
+import { makeRegularWarKey, archiveRegularWar } from '../utils/warArchive.js'
+import { makeWarPlanBackup, parseWarPlanBackup, readWarPlan, saveWarPlan } from '../utils/warPlan.js'
+import { Swal, toastError, toastSuccess } from '../utils/notifications.js'
 import WarAttackDetails from './WarAttackDetails.jsx'
 
 function SideCard({ side, accent = false, attacksPerMember }) {
@@ -266,7 +268,7 @@ export default function CurrentWar({ war, clanTag }) {
     )
   }
 
-  const isClanUs = war.clan?.tag === clanTag
+  const isClanUs = normalizeWarTag(war.clan?.tag) === normalizeWarTag(clanTag)
   const us = isClanUs ? war.clan : war.opponent
   const them = isClanUs ? war.opponent : war.clan
   const attacksPerMember = war.attacksPerMember ?? 2
@@ -342,7 +344,216 @@ export default function CurrentWar({ war, clanTag }) {
         them={them}
         attacksPerMember={attacksPerMember}
       />
+      <WarAttackPlanner
+        key={makeRegularWarKey(war, clanTag)}
+        warKey={makeRegularWarKey(war, clanTag)}
+        ourClan={us}
+        opponent={them}
+        attacksPerMember={attacksPerMember}
+      />
     </div>
+  )
+}
+
+function normalizeWarTag(tag) {
+  return String(tag || '').replace(/^#/, '').toUpperCase()
+}
+
+function WarAttackPlanner({ warKey, ourClan, opponent, attacksPerMember }) {
+  const ourMembers = [...(ourClan?.members || [])].sort((a, b) => (a.mapPosition ?? 0) - (b.mapPosition ?? 0))
+  const opponentMembers = [...(opponent?.members || [])].sort((a, b) => (a.mapPosition ?? 0) - (b.mapPosition ?? 0))
+  const [assignments, setAssignments] = useState([])
+  const [loaded, setLoaded] = useState(false)
+  const [form, setForm] = useState(() => ({
+    attackerTag: ourMembers[0]?.tag || '',
+    attackNumber: '1',
+    targetTag: opponentMembers[0]?.tag || '',
+    fallbackTag: '',
+    note: '',
+  }))
+
+  useEffect(() => {
+    try {
+      setAssignments(readWarPlan(warKey))
+    } catch (error) {
+      setAssignments([])
+      toastError(error.message || 'Could not load the saved local war plan.', 'War plan unavailable')
+    } finally {
+      setLoaded(true)
+    }
+  }, [warKey])
+
+  function persist(nextAssignments, successMessage) {
+    try {
+      saveWarPlan(warKey, nextAssignments)
+      setAssignments(nextAssignments)
+      if (successMessage) toastSuccess(successMessage, 'War plan saved')
+      return true
+    } catch (error) {
+      toastError(error.message || 'Could not save this war plan in browser storage.', 'War plan save failed')
+      return false
+    }
+  }
+
+  function addAssignment() {
+    const attacker = ourMembers.find((member) => normalizeWarTag(member.tag) === normalizeWarTag(form.attackerTag))
+    const target = opponentMembers.find((member) => normalizeWarTag(member.tag) === normalizeWarTag(form.targetTag))
+    const fallback = opponentMembers.find((member) => normalizeWarTag(member.tag) === normalizeWarTag(form.fallbackTag))
+    const attackNumber = Number(form.attackNumber)
+    if (!attacker || !target || !Number.isInteger(attackNumber) || attackNumber < 1 || attackNumber > attacksPerMember) {
+      toastError('Choose a valid attacker, attack number, and target.', 'Assignment incomplete')
+      return
+    }
+    const assignment = {
+      attackerTag: attacker.tag,
+      attackerName: attacker.name || 'Unknown',
+      attackNumber,
+      targetTag: target.tag,
+      targetName: target.name || 'Unknown',
+      targetPosition: target.mapPosition ?? null,
+      fallbackTag: fallback?.tag || '',
+      fallbackName: fallback?.name || '',
+      note: form.note.trim(),
+    }
+    const next = [
+      ...assignments.filter((entry) =>
+        normalizeWarTag(entry.attackerTag) !== normalizeWarTag(assignment.attackerTag) ||
+        Number(entry.attackNumber) !== attackNumber,
+      ),
+      assignment,
+    ].sort((a, b) =>
+      Number(a.attackNumber) - Number(b.attackNumber) ||
+      Number(ourMembers.find((member) => normalizeWarTag(member.tag) === normalizeWarTag(a.attackerTag))?.mapPosition || 0) -
+        Number(ourMembers.find((member) => normalizeWarTag(member.tag) === normalizeWarTag(b.attackerTag))?.mapPosition || 0),
+    )
+    if (persist(next, 'Attack assignment saved in this browser.')) {
+      setForm((current) => ({ ...current, note: '' }))
+    }
+  }
+
+  function downloadPlan() {
+    try {
+      const backup = makeWarPlanBackup(warKey, assignments)
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `clash-forge-war-plan-${warKey.replace(/[^a-z0-9-]/gi, '-')}.json`
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      toastSuccess('War plan downloaded. Share the JSON file with your clanmates.', 'Plan exported')
+    } catch (error) {
+      toastError(error.message || 'Could not create a war plan download.', 'Plan export failed')
+    }
+  }
+
+  async function importPlan(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    try {
+      const imported = parseWarPlanBackup(await file.text(), warKey)
+      if (assignments.length) {
+        const result = await Swal.fire({
+          title: 'Replace this local war plan?',
+          text: 'Imported assignments will replace the plan saved in this browser for this war.',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Replace plan',
+          cancelButtonText: 'Cancel',
+          confirmButtonColor: '#2a77f4',
+          background: 'var(--surface-strong)',
+          color: 'var(--text)',
+          reverseButtons: true,
+        })
+        if (!result.isConfirmed) return
+      }
+      persist(imported, 'Shared war plan imported into this browser.')
+    } catch (error) {
+      toastError(error.message || 'Could not import the selected war plan.', 'Plan import failed')
+    } finally {
+      event.target.value = ''
+    }
+  }
+
+  return (
+    <section className="rounded-xl border-2 border-slate-700/60 bg-[#182030] p-4 shadow-md sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-clash text-xl font-bold uppercase tracking-wide text-slate-100 sm:text-2xl">Local Attack Plan</h2>
+          <p className="mt-1 text-xs text-slate-400">Assignments and notes are stored only in this browser. Export a JSON file to share them.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={downloadPlan} disabled={!assignments.length} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-bold uppercase text-slate-300 hover:bg-slate-800 disabled:opacity-40">Export Plan</button>
+          <label className="cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-xs font-bold uppercase text-slate-300 hover:bg-slate-800">
+            Import Plan
+            <input type="file" accept=".json,application/json" className="sr-only" onChange={importPlan} />
+          </label>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[1.2fr_.7fr_1.2fr_1.2fr_1.5fr_auto]">
+        <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+          Attacker
+          <select value={form.attackerTag} onChange={(event) => setForm((current) => ({ ...current, attackerTag: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-2 py-2 text-xs text-slate-100">
+            <option value="">Select</option>
+            {ourMembers.map((member) => <option key={member.tag} value={member.tag}>#{member.mapPosition} {member.name}</option>)}
+          </select>
+        </label>
+        <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+          Attack
+          <select value={form.attackNumber} onChange={(event) => setForm((current) => ({ ...current, attackNumber: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-2 py-2 text-xs text-slate-100">
+            {Array.from({ length: attacksPerMember }, (_, index) => index + 1).map((number) => <option key={number} value={number}>#{number}</option>)}
+          </select>
+        </label>
+        <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+          Target
+          <select value={form.targetTag} onChange={(event) => setForm((current) => ({ ...current, targetTag: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-2 py-2 text-xs text-slate-100">
+            <option value="">Select</option>
+            {opponentMembers.map((member) => <option key={member.tag} value={member.tag}>#{member.mapPosition} {member.name} · TH{member.townhallLevel ?? '—'}</option>)}
+          </select>
+        </label>
+        <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+          Fallback
+          <select value={form.fallbackTag} onChange={(event) => setForm((current) => ({ ...current, fallbackTag: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-2 py-2 text-xs text-slate-100">
+            <option value="">None</option>
+            {opponentMembers.map((member) => <option key={member.tag} value={member.tag}>#{member.mapPosition} {member.name}</option>)}
+          </select>
+        </label>
+        <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+          Notes
+          <input value={form.note} maxLength={300} onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))} placeholder="Strategy or reminder" className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-2 py-2 text-xs text-slate-100" />
+        </label>
+        <button type="button" disabled={!loaded || !ourMembers.length || !opponentMembers.length} onClick={addAssignment} className="self-end rounded-lg bg-[#ffc800] px-4 py-2 text-xs font-black uppercase text-slate-950 disabled:opacity-50">Save Target</button>
+      </div>
+
+      {assignments.length === 0 && <p className="mt-4 rounded-lg border border-dashed border-slate-700 p-4 text-center text-sm text-slate-400">{loaded ? 'No attack assignments saved for this war.' : 'Loading local plan…'}</p>}
+      {assignments.length > 0 && (
+        <div className="mt-4 space-y-2">
+          {assignments.map((assignment) => {
+            const attacker = ourMembers.find((member) => normalizeWarTag(member.tag) === normalizeWarTag(assignment.attackerTag))
+            const target = opponentMembers.find((member) => normalizeWarTag(member.tag) === normalizeWarTag(assignment.targetTag))
+            const actualAttack = attacker?.attacks?.[Number(assignment.attackNumber) - 1]
+            const hitAssignedTarget = actualAttack &&
+              normalizeWarTag(actualAttack.defenderTag) === normalizeWarTag(assignment.targetTag)
+            return (
+              <div key={`${assignment.attackerTag}-${assignment.attackNumber}`} className="grid gap-2 rounded-lg border border-slate-700/50 bg-[#0d121d] p-3 sm:grid-cols-[1fr_auto_1fr_1fr_auto] sm:items-center">
+                <span className="text-sm font-semibold text-slate-100">#{attacker?.mapPosition ?? '—'} {assignment.attackerName} · Attack {assignment.attackNumber}</span>
+                <span className="text-xs font-bold text-slate-500">→</span>
+                <span className="text-sm text-slate-200">#{target?.mapPosition ?? assignment.targetPosition ?? '—'} {assignment.targetName} {target?.townhallLevel ? `· TH${target.townhallLevel}` : ''}</span>
+                <span className={`text-xs font-semibold ${actualAttack ? 'text-emerald-300' : 'text-amber-300'}`}>
+                  {actualAttack
+                    ? `${hitAssignedTarget ? 'Target hit' : 'Attack used elsewhere'} · ${actualAttack.stars ?? 0}★ · ${actualAttack.destructionPercentage ?? 0}%`
+                    : 'Planned'}
+                  {assignment.fallbackName && <span className="block font-normal text-slate-400">Fallback: {assignment.fallbackName}</span>}
+                  {assignment.note && <span className="block font-normal text-slate-400">{assignment.note}</span>}
+                </span>
+                <button type="button" onClick={() => persist(assignments.filter((entry) => entry !== assignment), 'Assignment removed.')} className="justify-self-start rounded border border-red-500/30 px-2 py-1 text-[10px] font-bold uppercase text-red-300">Remove</button>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </section>
   )
 }
 

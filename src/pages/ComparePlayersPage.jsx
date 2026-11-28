@@ -1,0 +1,175 @@
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { CocApiError, getPlayer, normalizeTag } from '../api/coc.js'
+import { comparePlayerItems } from '../utils/playerComparison.js'
+import { formatNumber } from '../utils/format.js'
+
+function errorMessage(error) {
+  return error instanceof CocApiError ? error.message : error?.message || 'Unexpected error while loading this profile.'
+}
+
+function PlayerSummary({ player, side }) {
+  return (
+    <div className="rounded-xl border border-slate-700/50 bg-[#0d121d] p-4">
+      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{side}</p>
+      <h2 className="mt-1 break-words font-clash text-xl text-slate-100">{player.name}</h2>
+      <p className="font-mono text-xs text-slate-400">{player.tag}</p>
+      <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+        <div><span className="text-slate-500">Town Hall</span><strong className="ml-2 text-slate-100">{player.townHallLevel ?? '—'}</strong></div>
+        <div><span className="text-slate-500">Trophies</span><strong className="ml-2 text-slate-100">{formatNumber(player.trophies)}</strong></div>
+        <div className="col-span-2 truncate"><span className="text-slate-500">Clan</span><strong className="ml-2 text-slate-100">{player.clan?.name || 'No clan'}</strong></div>
+      </div>
+    </div>
+  )
+}
+
+export default function ComparePlayersPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [leftTag, setLeftTag] = useState(() => searchParams.get('a') || '')
+  const [rightTag, setRightTag] = useState(() => searchParams.get('b') || '')
+  const [players, setPlayers] = useState({ left: null, right: null })
+  const [errors, setErrors] = useState({ left: '', right: '' })
+  const [loading, setLoading] = useState(false)
+  const [category, setCategory] = useState('All')
+  const requestId = useRef(0)
+  const rows = players.left && players.right ? comparePlayerItems(players.left, players.right) : []
+  const categories = [...new Set(rows.map((row) => row.category))]
+  const filteredRows = category === 'All' ? rows : rows.filter((row) => row.category === category)
+
+  async function loadComparison(firstTag, secondTag, updateUrl = false) {
+    const first = normalizeTag(firstTag)
+    const second = normalizeTag(secondTag)
+    if (!first || !second) {
+      setErrors({ left: first ? '' : 'Enter a player tag.', right: second ? '' : 'Enter a player tag.' })
+      return
+    }
+
+    setLeftTag(first)
+    setRightTag(second)
+    if (updateUrl) setSearchParams({ a: first, b: second })
+    const currentRequestId = ++requestId.current
+    setLoading(true)
+    setErrors({ left: '', right: '' })
+    setPlayers({ left: null, right: null })
+
+    const results = await Promise.allSettled([getPlayer(first), getPlayer(second)])
+    if (requestId.current !== currentRequestId) return
+    const nextPlayers = { left: null, right: null }
+    const nextErrors = { left: '', right: '' }
+    results.forEach((result, index) => {
+      const side = index === 0 ? 'left' : 'right'
+      if (result.status === 'fulfilled') nextPlayers[side] = result.value
+      else nextErrors[side] = errorMessage(result.reason)
+    })
+    setPlayers(nextPlayers)
+    setErrors(nextErrors)
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    const first = searchParams.get('a')
+    const second = searchParams.get('b')
+    if (first && second) loadComparison(first, second)
+    return () => { requestId.current += 1 }
+  }, [])
+
+  function submit(event) {
+    event.preventDefault()
+    loadComparison(leftTag, rightTag, true)
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+      <header className="border-b border-slate-700/60 pb-4">
+        <p className="font-clash text-xs uppercase tracking-[.16em] text-[#ffc800]">Public profile comparison</p>
+        <h1 className="mt-1 font-clash text-3xl uppercase tracking-wide text-slate-100">Compare Players</h1>
+        <p className="mt-1 text-sm text-slate-400">Compare army levels side by side. Profiles are fetched on demand and are not saved by this page.</p>
+      </header>
+
+      <form onSubmit={submit} className="rounded-2xl border border-slate-700/50 bg-[#182030] p-4 sm:p-5">
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            First player tag
+            <input value={leftTag} onChange={(event) => setLeftTag(event.target.value)} placeholder="#PLAYER_TAG" autoComplete="off" className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-3 py-2.5 font-mono text-sm text-slate-100 outline-none focus:border-[#ffc800]" />
+            {errors.left && <span className="mt-1 block text-xs font-normal normal-case text-rose-300">{errors.left}</span>}
+          </label>
+          <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            Second player tag
+            <input value={rightTag} onChange={(event) => setRightTag(event.target.value)} placeholder="#PLAYER_TAG" autoComplete="off" className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-3 py-2.5 font-mono text-sm text-slate-100 outline-none focus:border-[#ffc800]" />
+            {errors.right && <span className="mt-1 block text-xs font-normal normal-case text-rose-300">{errors.right}</span>}
+          </label>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-slate-500">Shareable URL contains only the two public player tags.</p>
+          <button type="submit" disabled={loading} className="rounded-lg bg-[#ffc800] px-5 py-2.5 text-xs font-black uppercase tracking-wide text-slate-950 disabled:opacity-50">
+            {loading ? 'Comparing…' : 'Compare profiles'}
+          </button>
+        </div>
+      </form>
+
+      {loading && <p className="rounded-xl border border-slate-700/40 bg-[#182030] p-5 text-center text-sm text-slate-400" role="status">Loading both public profiles…</p>}
+      {!loading && (errors.left || errors.right) && (
+        <div className="grid gap-3 md:grid-cols-2">
+          {errors.left && <p className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 text-sm text-rose-200"><strong>First player:</strong> {errors.left}</p>}
+          {errors.right && <p className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 text-sm text-rose-200"><strong>Second player:</strong> {errors.right}</p>}
+        </div>
+      )}
+
+      {players.left && players.right && (
+        <>
+          <div className="grid gap-3 md:grid-cols-2">
+            <PlayerSummary player={players.left} side="First player" />
+            <PlayerSummary player={players.right} side="Second player" />
+          </div>
+          <section className="overflow-hidden rounded-2xl border border-slate-700/50 bg-[#182030]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/50 p-4">
+              <div>
+                <h2 className="font-clash text-xl uppercase tracking-wide text-slate-100">Army & Equipment Levels</h2>
+                <p className="mt-1 text-xs text-slate-400">Positive difference favors the first player; negative favors the second.</p>
+              </div>
+              <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Filter comparison category" className="rounded-lg border border-slate-700 bg-[#0f141e] px-3 py-2 text-xs text-slate-100">
+                <option value="All">All categories</option>
+                {categories.map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </div>
+            {filteredRows.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[38rem] text-left text-sm">
+                  <thead className="bg-slate-900/50 text-[10px] uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Item</th>
+                      <th className="px-4 py-3">{players.left.name}</th>
+                      <th className="px-4 py-3">{players.right.name}</th>
+                      <th className="px-4 py-3">Difference</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredRows.map((row) => {
+                      const difference = row.difference
+                      const leftLevel = row.left ? `${row.left.level}${row.left.maxLevel ? ` / ${row.left.maxLevel}` : ''}` : '—'
+                      const rightLevel = row.right ? `${row.right.level}${row.right.maxLevel ? ` / ${row.right.maxLevel}` : ''}` : '—'
+                      const label = difference === null
+                        ? row.left ? 'Not in second profile' : 'Not in first profile'
+                        : difference === 0 ? 'Equal' : `${difference > 0 ? players.left.name : players.right.name} +${Math.abs(difference)}`
+                      return (
+                        <tr key={row.id} className="border-t border-slate-700/30 text-slate-300">
+                          <td className="px-4 py-2.5">
+                            <span className="block text-xs font-semibold text-slate-100">{row.name}</span>
+                            <span className="text-[10px] text-slate-500">{row.category} · {row.village === 'builderBase' ? 'Builder Base' : 'Home Village'}</span>
+                          </td>
+                          <td className="px-4 py-2.5 font-clash">{leftLevel}</td>
+                          <td className="px-4 py-2.5 font-clash">{rightLevel}</td>
+                          <td className={`px-4 py-2.5 text-xs font-semibold ${difference > 0 ? 'text-emerald-300' : difference < 0 ? 'text-amber-300' : 'text-slate-400'}`}>{label}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : <p className="p-5 text-sm text-slate-400">No comparable items were returned for these profiles.</p>}
+          </section>
+        </>
+      )}
+    </div>
+  )
+}
