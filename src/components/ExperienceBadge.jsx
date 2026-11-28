@@ -40,7 +40,7 @@ export default function ExperienceBadge({
       )}
       <span
         aria-hidden="true"
-        className={`relative z-10 font-clash font-black leading-none text-white [text-shadow:0_1px_2px_#003b55,1px_0_2px_#003b55,-1px_0_2px_#003b55,0_-1px_2px_#003b55] ${textClassName}`}
+        className={`xp-badge-value relative z-10 font-clash font-black leading-none text-white [text-shadow:0_1px_2px_#003b55,1px_0_2px_#003b55,-1px_0_2px_#003b55,0_-1px_2px_#003b55] ${textClassName}`}
       >
         {label}
       </span>

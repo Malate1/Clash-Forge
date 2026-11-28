@@ -157,6 +157,7 @@ button,input,select,a {
 .text-slate-200,.text-slate-300 { color: var(--text-soft) !important; }
 .text-slate-400,.text-slate-500 { color: var(--text-muted) !important; }
 .text-slate-600,.text-slate-700 { color: color-mix(in srgb,var(--text-muted) 72%,transparent) !important; }
+.xp-badge-value { color: #fff !important; }
 [class~="text-[#ffc800]"] { color: var(--gold-text) !important; }
 [class~="bg-[#2a77f4]"] { background-color: var(--blue) !important; }
 [class~="hover:bg-[#3d85f5]"]:hover { background-color: var(--blue-strong) !important; }

@@ -262,7 +262,7 @@ export default function MemberTable({ members = [] }) {
                     <ExperienceBadge
                       level={m.expLevel}
                       className="h-7 w-7"
-                      textClassName="text-[8px]"
+                      textClassName="text-[10px]"
                     />
                   </td>
                   <td className="px-4 py-3.5 text-slate-300 whitespace-nowrap">
