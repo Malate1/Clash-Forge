@@ -49,7 +49,7 @@ const COLUMNS = [
   { key: 'clanRank', label: '#' },
   { key: 'name', label: 'Name' },
   { key: 'role', label: 'Role' },
-  { key: 'expLevel', label: 'XP' },
+  { key: 'expLevel', label: 'XP Level' },
   { key: 'leagueTier', label: 'League Tier' },
   { key: 'trophies', label: 'Trophies' },
   { key: 'builderBaseTrophies', label: 'Builder Trophies' },
@@ -258,7 +258,7 @@ export default function MemberTable({ members = [] }) {
                     {roleLabel(m.role)}
                   </td>
                   <td className="px-4 py-3.5 text-slate-300 font-semibold">
-                    {m.expLevel}
+                    XP {formatNumber(m.expLevel)}
                   </td>
                   <td className="px-4 py-3.5 text-slate-300 whitespace-nowrap">
                     <div className="flex items-center gap-2">

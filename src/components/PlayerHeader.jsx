@@ -38,7 +38,7 @@ export default function PlayerHeader({ player }) {
 
           <div className="mt-2 text-sm text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
             <span className="text-slate-200">
-              Level {player.expLevel}
+              XP Level {formatNumber(player.expLevel)}
             </span>
             {/* <span className="text-slate-600">·</span> */}
             {/* <span className="text-[#ffc800] font-semibold">
