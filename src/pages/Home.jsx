@@ -2,6 +2,9 @@ import { Link } from 'react-router-dom'
 import SearchBar from '../components/SearchBar.jsx'
 import VillageImport from '../components/VillageImport.jsx'
 
+const HOME_TROOP_EMOTES = ['126000000', '126000004', '126000009']
+const CLASH_ASSET_BASE = 'https://assets.clashk.ing'
+
 export default function Home() {
   return (
     <div className="mx-auto max-w-5xl px-1 sm:px-6 pt-12 sm:pt-20 pb-16 text-center">
@@ -22,6 +25,26 @@ export default function Home() {
         Search any clan or player and get the stats that matter — roster activity, wars,
         trophies, troops, achievements, and more.
       </p>
+
+      <div aria-hidden="true" className="mx-auto mb-3 flex h-20 items-end justify-center gap-5 sm:h-24 sm:gap-8">
+        {HOME_TROOP_EMOTES.map((emote, index) => (
+          <picture key={emote}>
+            <source
+              media="(prefers-reduced-motion: reduce)"
+              srcSet={`${CLASH_ASSET_BASE}/emotes/${emote}/static.webp`}
+            />
+            <img
+              src={`${CLASH_ASSET_BASE}/emotes/${emote}/animated.webp`}
+              alt=""
+              width="80"
+              height="80"
+              loading="eager"
+              decoding="async"
+              className={`h-16 w-16 object-contain sm:h-20 sm:w-20 ${index === 1 ? 'mb-2' : ''}`}
+            />
+          </picture>
+        ))}
+      </div>
 
       <div className="max-w-2xl mx-auto rounded-[1.4rem] border border-slate-700/50 bg-[#182030] p-3 sm:p-4 shadow-xl">
         <SearchBar size="hero" />
