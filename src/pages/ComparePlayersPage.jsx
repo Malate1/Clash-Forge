@@ -4,6 +4,7 @@ import { CocApiError, getPlayer, normalizeTag } from '../api/coc.js'
 import ItemIcon from '../components/ItemIcon.jsx'
 import { comparePlayerItems } from '../utils/playerComparison.js'
 import { formatNumber } from '../utils/format.js'
+import ClashMessage from '../components/ClashMessage.jsx'
 
 function itemIconKind(category) {
   if (category === 'Hero') return 'hero'
@@ -131,6 +132,11 @@ export default function ComparePlayersPage() {
           </button>
         </div>
       </form>
+
+      <ClashMessage
+        hero={{ name: 'Battle Machine', assetName: 'battle_machine' }}
+        message="Every matchup has a story. Compare the army levels to spot the differences."
+      />
 
       {loading && <p className="rounded-xl border border-slate-700/40 bg-[#182030] p-5 text-center text-sm text-slate-400" role="status">Loading both public profiles…</p>}
       {!loading && (errors.left || errors.right) && (

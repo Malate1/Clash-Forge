@@ -9,6 +9,7 @@ import ErrorState from '../components/ErrorState.jsx'
 import PlayerProgressHistory from '../components/PlayerProgressHistory.jsx'
 import UpgradeGapPlanner from '../components/UpgradeGapPlanner.jsx'
 import PreviousRankedLeague from '../components/PreviousRankedLeague.jsx'
+import ClashMessage from '../components/ClashMessage.jsx'
 
 export default function PlayerPage() {
   const { tag } = useParams()
@@ -39,6 +40,10 @@ export default function PlayerPage() {
   return (
     <div className="mx-auto max-w-6xl px-0 sm:px-6 py-2 sm:py-8 space-y-4 sm:space-y-8 animate-in fade-in duration-300">
       <PlayerHeader player={player} />
+      <ClashMessage
+        hero={{ name: 'Archer Queen', assetName: 'archer_queen' }}
+        message="Heroes lead the charge. Check these levels and see what’s ready for an upgrade."
+      />
       <PreviousRankedLeague player={player} />
       <PlayerProgressHistory player={player} />
       <UpgradeGapPlanner player={player} />

@@ -8,6 +8,7 @@ import LoadingState from '../components/LoadingState.jsx'
 import ErrorState from '../components/ErrorState.jsx'
 import CapitalRaidHistory from '../components/CapitalRaidHistory.jsx'
 import RosterReadiness from '../components/RosterReadiness.jsx'
+import ClashMessage from '../components/ClashMessage.jsx'
 
 export default function ClanPage() {
   const { tag } = useParams()
@@ -55,6 +56,10 @@ export default function ClanPage() {
         </Link>
       </div>
       <ClanHeader clan={clan} />
+      <ClashMessage
+        hero={{ name: 'Grand Warden', assetName: 'grand_warden' }}
+        message="A great clan is built together. Take a look at the roster and see who’s pitching in."
+      />
       <ClanCapital clanCapital={clan.clanCapital} />
       <CapitalRaidHistory clanTag={tag} />
       <RosterReadiness clan={clan} members={members || []} />

@@ -6,6 +6,7 @@ import WarLog from '../components/WarLog.jsx'
 import CwlGroup from '../components/CwlGroup.jsx'
 import LoadingState from '../components/LoadingState.jsx'
 import ErrorState from '../components/ErrorState.jsx'
+import ClashMessage from '../components/ClashMessage.jsx'
 
 const TABS = [
   { key: 'current', label: 'Current War' },
@@ -90,6 +91,11 @@ export default function WarsPage() {
           )
         })}
       </div>
+
+      <ClashMessage
+        hero={{ name: 'Royal Champion', assetName: 'royal_champion' }}
+        message="War tip: scout the lineup and plan your targets before the battle begins."
+      />
 
       {/* States */}
       {loading[activeTab] && (

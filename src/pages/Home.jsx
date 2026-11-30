@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import SearchBar from '../components/SearchBar.jsx'
 import VillageImport from '../components/VillageImport.jsx'
+import ClashMessage from '../components/ClashMessage.jsx'
 
 const HOME_TROOP_EMOTES = ['126000000', '126000004', '126000009']
 const CLASH_ASSET_BASE = 'https://assets.clashk.ing'
@@ -52,6 +53,13 @@ export default function Home() {
       <Link to="/compare" className="mt-4 inline-flex rounded-lg border border-slate-700 px-4 py-2 text-xs font-bold uppercase tracking-wide text-slate-300 transition-colors hover:border-[#ffc800]/50 hover:text-[#ffc800]">
         Compare player profiles
       </Link>
+
+      <div className="mt-6">
+        <ClashMessage
+          hero={{ name: 'Barbarian King', assetName: 'barbarian_king' }}
+          message="Need a village check, Chief? Search a tag and let’s see what’s going on."
+        />
+      </div>
 
       <div className="mt-10">
         <VillageImport />
