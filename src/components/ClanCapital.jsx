@@ -1,7 +1,15 @@
 import { formatNumber } from '../utils/format.js'
 
+const CLASH_ASSET_BASE = 'https://assets.clashk.ing'
+
+function CapitalIcon({ path, className = 'h-6 w-6' }) {
+  return <img src={`${CLASH_ASSET_BASE}${path}`} alt="" className={`${className} shrink-0 object-contain`} loading="lazy" />
+}
+
 export default function ClanCapital({ clanCapital }) {
   if (!clanCapital) return null
+
+  const capitalHallLevel = Math.min(10, Math.max(1, Number(clanCapital.capitalHallLevel) || 1))
 
   return (
     <div className="space-y-4">
@@ -14,7 +22,8 @@ export default function ClanCapital({ clanCapital }) {
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
               Capital hall level
             </p>
-            <p className="font-clash text-2xl text-[#ffc800] leading-none drop-shadow-sm">
+            <p className="flex items-center gap-2 font-clash text-2xl text-[#ffc800] leading-none drop-shadow-sm">
+              <CapitalIcon path={`/capital-base/capital-hall-pics/Building_CC_Capital_Hall_level_${capitalHallLevel}.png`} />
               {clanCapital.capitalHallLevel ?? '—'}
             </p>
           </div>
@@ -22,7 +31,8 @@ export default function ClanCapital({ clanCapital }) {
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
               Gold sink total
             </p>
-            <p className="font-clash text-2xl text-white leading-none drop-shadow-sm">
+            <p className="flex items-center gap-2 font-clash text-2xl text-white leading-none drop-shadow-sm">
+              <CapitalIcon path="/resources/capital_gold.webp" />
               {formatNumber(clanCapital.clanGoldSinkTotal)}
             </p>
           </div>
@@ -39,8 +49,12 @@ export default function ClanCapital({ clanCapital }) {
                   key={d.id}
                   className="bg-[#242f45] border border-slate-600/50 rounded-xl px-4 py-3 flex items-center justify-between hover:border-slate-500/80 transition-colors"
                 >
-                  <span className="text-slate-200 text-sm font-semibold truncate pr-2">
-                    {d.name}
+                  <span className="flex min-w-0 items-center gap-2 pr-2">
+                    <CapitalIcon
+                      path={`/capital-base/capital-hall-pics/Building_CC_District_Hall_level_${Math.min(5, Math.max(1, Number(d.districtHallLevel) || 1))}.png`}
+                      className="h-8 w-8"
+                    />
+                    <span className="truncate text-slate-200 text-sm font-semibold">{d.name}</span>
                   </span>
                   <span className="font-clash text-lg text-[#ffc800] shrink-0 drop-shadow-sm">
                     {d.districtHallLevel}

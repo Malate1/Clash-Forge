@@ -2,6 +2,16 @@ import { useEffect, useState } from 'react'
 import { getCapitalRaidSeasons, CocApiError } from '../api/coc.js'
 import { formatNumber, formatDateTime } from '../utils/format.js'
 
+const CLASH_ASSET_BASE = 'https://assets.clashk.ing'
+
+function CapitalGoldIcon() {
+  return <img src={`${CLASH_ASSET_BASE}/resources/capital_gold.webp`} alt="" className="h-4 w-4 shrink-0 object-contain" loading="lazy" />
+}
+
+function GoldValue({ value }) {
+  return <span className="inline-flex items-center gap-1.5"><CapitalGoldIcon />{formatNumber(value)}</span>
+}
+
 export default function CapitalRaidHistory({ clanTag }) {
   const [seasons, setSeasons] = useState([])
   const [selected, setSelected] = useState(0)
@@ -53,28 +63,28 @@ export default function CapitalRaidHistory({ clanTag }) {
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
         <RaidStat label="Weekend" value={title} />
-        <RaidStat label="Capital loot" value={formatNumber(season.capitalTotalLoot)} />
+        <RaidStat label="Capital loot" value={<GoldValue value={season.capitalTotalLoot} />} />
         <RaidStat label="Attacks" value={formatNumber(season.totalAttacks)} />
         <RaidStat label="Districts cleared" value={formatNumber(season.enemyDistrictsDestroyed)} />
       </div>
 
       <div className="flex flex-wrap gap-4 mb-4 text-xs text-slate-400">
         <span>Raids completed: <strong className="text-slate-200">{formatNumber(season.raidsCompleted)}</strong></span>
-        <span>Offensive reward: <strong className="text-slate-200">{formatNumber(season.offensiveReward)}</strong></span>
-        <span>Defensive reward: <strong className="text-slate-200">{formatNumber(season.defensiveReward)}</strong></span>
+        <span>Offensive reward: <strong className="text-slate-200"><GoldValue value={season.offensiveReward} /></strong></span>
+        <span>Defensive reward: <strong className="text-slate-200"><GoldValue value={season.defensiveReward} /></strong></span>
       </div>
 
       {members.length > 0 && <div className="overflow-x-auto rounded-xl border border-slate-700/50">
         <table className="w-full min-w-[520px] text-sm">
           <thead><tr className="bg-slate-900/60 text-left text-[11px] uppercase tracking-wider text-slate-400">
-            <th className="px-4 py-3">#</th><th className="px-4 py-3">Member</th><th className="px-4 py-3 text-right">Attacks</th><th className="px-4 py-3 text-right">Capital gold looted</th>
+            <th className="px-4 py-3">#</th><th className="px-4 py-3">Member</th><th className="px-4 py-3 text-right">Attacks</th><th className="px-4 py-3 text-right"><span className="inline-flex items-center justify-end gap-1.5"><CapitalGoldIcon />Capital gold looted</span></th>
           </tr></thead>
           <tbody className="divide-y divide-slate-700/40">
             {members.map((member, index) => <tr key={member.tag || member.name}>
               <td className="px-4 py-3 text-slate-500">{index + 1}</td>
               <td className="px-4 py-3 font-semibold text-slate-200">{member.name || member.tag}</td>
               <td className="px-4 py-3 text-right text-slate-300">{formatNumber(member.attacks)}</td>
-              <td className="px-4 py-3 text-right font-clash text-[#ffc800]">{formatNumber(member.capitalResourcesLooted)}</td>
+              <td className="px-4 py-3 text-right font-clash text-[#ffc800]"><GoldValue value={member.capitalResourcesLooted} /></td>
             </tr>)}
           </tbody>
         </table>
