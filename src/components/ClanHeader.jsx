@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import StatPanel from './StatPanel.jsx'
+import ItemIcon from './ItemIcon.jsx'
 import { formatNumber } from '../utils/format.js'
+
+const CLASH_ASSET_BASE = 'https://assets.clashk.ing'
+
+function ClanStatIcon({ path }) {
+  return <img src={`${CLASH_ASSET_BASE}${path}`} alt="" className="h-5 w-5 object-contain" loading="lazy" />
+}
 
 export default function ClanHeader({ clan }) {
   const [expandedDescriptionTag, setExpandedDescriptionTag] = useState(null)
@@ -91,27 +98,28 @@ export default function ClanHeader({ clan }) {
       <div className="mt-4 sm:mt-6">
         <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Clan stats</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
-          <StatPanel label="Members" value={`${clan.members}/50`} accent />
-          <StatPanel label="Clan level" value={clan.clanLevel} />
-          <StatPanel label="Clan points" value={formatNumber(clan.clanPoints)} />
-          <StatPanel label="Builder base points" value={formatNumber(clan.clanBuilderBasePoints)} />
-          <StatPanel label="Capital points" value={formatNumber(clan.clanCapitalPoints)} />
-          <StatPanel label="Capital league" value={clan.capitalLeague?.name || '—'} />
+          <StatPanel label="Members" value={`${clan.members}/50`} accent icon={<ClanStatIcon path="/buildings/home-village/clan_castle/level_1.webp" />} />
+          <StatPanel label="Clan level" value={clan.clanLevel} icon={<ClanStatIcon path="/icons/Icon_HV_Clan_Games_Medal.png" />} />
+          <StatPanel label="Clan points" value={formatNumber(clan.clanPoints)} icon={<ClanStatIcon path="/icons/Icon_HV_Trophy.png" />} />
+          <StatPanel label="Builder base points" value={formatNumber(clan.clanBuilderBasePoints)} icon={<ClanStatIcon path="/bot/icons/versus_trophy.png" />} />
+          <StatPanel label="Capital points" value={formatNumber(clan.clanCapitalPoints)} icon={<ClanStatIcon path="/icons/Icon_CC_Resource_Capital_Trophy.png" />} />
+          <StatPanel label="Capital league" value={clan.capitalLeague?.name || '—'} icon={<ClanStatIcon path="/icons/Icon_CC_Resource_Capital_Trophy.png" />} />
         </div>
       </div>
 
       <div className="mt-4 sm:mt-5">
         <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">War stats</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
-          <StatPanel label="War league" value={clan.warLeague?.name?.replace('War League', '').trim() || '—'} />
-          <StatPanel label="War win streak" value={clan.warWinStreak ?? '—'} />
+          <StatPanel label="War league" value={clan.warLeague?.name?.replace('War League', '').trim() || '—'} icon={<ClanStatIcon path="/icons/Icon_HV_Clan_War.png" />} />
+          <StatPanel label="War win streak" value={clan.warWinStreak ?? '—'} icon={<ClanStatIcon path="/icons/Icon_HV_Clan_War.png" />} />
           <StatPanel
             label="War record (W-L-T)"
             value={`${clan.warWins ?? 0}-${clan.warLosses ?? 0}-${clan.warTies ?? 0}`}
+            icon={<ClanStatIcon path="/icons/Icon_HV_Clan_War.png" />}
           />
-          <StatPanel label="Required trophies" value={formatNumber(clan.requiredTrophies)} />
-          <StatPanel label="Req. builder trophies" value={formatNumber(clan.requiredBuilderBaseTrophies)} />
-          <StatPanel label="Req. town hall" value={clan.requiredTownhallLevel ?? '—'} />
+          <StatPanel label="Required trophies" value={formatNumber(clan.requiredTrophies)} icon={<ClanStatIcon path="/icons/Icon_HV_Trophy.png" />} />
+          <StatPanel label="Req. builder trophies" value={formatNumber(clan.requiredBuilderBaseTrophies)} icon={<ClanStatIcon path="/bot/icons/versus_trophy.png" />} />
+          <StatPanel label="Req. town hall" value={clan.requiredTownhallLevel ?? '—'} icon={<ItemIcon kind="townhall" level={clan.requiredTownhallLevel} className="h-5 w-5" />} />
         </div>
       </div>
     </div>
