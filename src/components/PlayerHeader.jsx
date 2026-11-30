@@ -3,6 +3,8 @@ import StatPanel from "./StatPanel.jsx";
 import ItemIcon from "./ItemIcon.jsx";
 import ExperienceBadge from "./ExperienceBadge.jsx";
 import { formatNumber, roleLabel } from "../utils/format.js";
+import { TagAgeSummary } from "./TagAgeEstimator.jsx";
+import { estimateTagAge } from "../utils/tagAge.js";
 
 const WAR_PREF_LABEL = { in: "Opted in", out: "Opted out" };
 const CLASH_ASSET_BASE = "https://assets.clashk.ing";
@@ -120,6 +122,9 @@ export default function PlayerHeader({ player }) {
                 ))}
               </div>
             )}
+          </div>
+          <div className="mt-2">
+            <TagAgeSummary estimate={estimateTagAge(player.tag)} subject="player" compact />
           </div>
         </div>
       </div>

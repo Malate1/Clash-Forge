@@ -2,6 +2,8 @@ import { useState } from 'react'
 import StatPanel from './StatPanel.jsx'
 import ItemIcon from './ItemIcon.jsx'
 import { formatNumber } from '../utils/format.js'
+import { TagAgeSummary } from './TagAgeEstimator.jsx'
+import { estimateTagAge } from '../utils/tagAge.js'
 
 const CLASH_ASSET_BASE = 'https://assets.clashk.ing'
 
@@ -49,6 +51,9 @@ export default function ClanHeader({ clan }) {
             <span className="font-mono text-[10px] font-semibold tracking-wide text-slate-400 sm:text-sm">
               {clan.tag}
             </span>
+          </div>
+          <div className="mt-2">
+            <TagAgeSummary estimate={estimateTagAge(clan.tag)} subject="clan" compact />
           </div>
         </div>
       </div>
