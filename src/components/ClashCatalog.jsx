@@ -258,7 +258,10 @@ function LevelTable({ item, townHallLimit }) {
         </thead>
         <tbody className="divide-y divide-slate-700/40">
           {levels.map((level) => (
-            <tr key={level.level} className="text-slate-200 odd:bg-[#182030] even:bg-[#0f141e]/70">
+            <tr
+              key={level.level}
+              className="text-[var(--text)] odd:bg-[var(--surface)] even:bg-[var(--surface-muted)]"
+            >
               {columns.map((column) => (
                 <td key={column.key} className="whitespace-nowrap px-3 py-2.5">
                   {column.render(level) ?? '—'}
