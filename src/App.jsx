@@ -9,6 +9,7 @@ const ClanPage = lazy(() => import('./pages/ClanPage.jsx'))
 const PlayerPage = lazy(() => import('./pages/PlayerPage.jsx'))
 const WarsPage = lazy(() => import('./pages/WarsPage.jsx'))
 const ComparePlayersPage = lazy(() => import('./pages/ComparePlayersPage.jsx'))
+const ClashGuidePage = lazy(() => import('./pages/ClashGuidePage.jsx'))
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
             <Route path="/clan/:tag/wars" element={<WarsPage />} />
             <Route path="/player/:tag" element={<PlayerPage />} />
             <Route path="/compare" element={<ComparePlayersPage />} />
+            <Route path="/guide" element={<ClashGuidePage />} />
             <Route
               path="*"
               element={

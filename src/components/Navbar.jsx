@@ -42,6 +42,12 @@ export default function Navbar() {
           >
             Compare
           </Link>
+          <Link
+            to="/guide"
+            className="inline-flex min-h-11 items-center justify-center rounded-full border border-slate-700/50 bg-[#182030] px-2.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-300 hover:border-slate-500/80 hover:text-white focus-ring sm:px-3.5 sm:text-xs"
+          >
+            Guide
+          </Link>
           <button
             type="button"
             onClick={() => setDarkMode((value) => !value)}

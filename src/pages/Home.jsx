@@ -97,29 +97,37 @@ export default function Home() {
       </div>
 
       <section
-        aria-labelledby="clashking-reference-title"
+        aria-labelledby="clash-guide-title"
         className="mt-8 rounded-2xl border border-slate-700/50 bg-[#182030] p-5 text-left shadow-md sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6"
       >
         <div>
           <h2
-            id="clashking-reference-title"
+            id="clash-guide-title"
             className="font-clash text-xl uppercase tracking-wide text-white"
           >
-            ClashKing Wiki &amp; asset reference
+            Learn more about Clash
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
-            Browse the original reference for Clash of Clans troops, buildings, heroes,
-            equipment, and game artwork. Content is provided by ClashKing.
+            Explore quick guides to village progression, armies, heroes, clans, wars, and Clan Capital.
+            Read right here without using a Clash API lookup.
           </p>
         </div>
-        <a
-          href="https://assets.clashk.ing/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-700 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-300 transition-colors hover:border-[#ffc800]/50 hover:text-[#ffc800] focus-ring sm:mt-0"
-        >
-          Browse ClashKing Wiki <span aria-hidden="true" className="ml-1">↗</span>
-        </a>
+        <div className="mt-4 flex shrink-0 flex-wrap gap-2 sm:mt-0">
+          <Link
+            to="/guide"
+            className="inline-flex items-center justify-center rounded-lg bg-[#ffc800] px-4 py-2.5 text-xs font-black uppercase tracking-wide text-slate-950 transition-colors hover:bg-yellow-300 focus-ring"
+          >
+            Open Clash Guide
+          </Link>
+          <a
+            href="https://assets.clashk.ing/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center rounded-lg border border-slate-700 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-300 transition-colors hover:border-[#ffc800]/50 hover:text-[#ffc800] focus-ring"
+          >
+            ClashKing <span aria-hidden="true" className="ml-1">↗</span>
+          </a>
+        </div>
       </section>
     </div>
   )
