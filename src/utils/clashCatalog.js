@@ -154,8 +154,11 @@ export async function fetchClashCatalog(signal) {
 export function toClashAssetSlug(name) {
   return String(name || '')
     .toLowerCase()
-    .replace(/[.'’]/g, '')
-    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/[.]/g, '')
+    .replace(/[’‘]/g, "'")
+    .replace(/\s+/g, '_')
+    .replace(/[^a-z0-9_'’-]/g, '')
+    .replace(/_+/g, '_')
     .replace(/^_|_$/g, '')
 }
 

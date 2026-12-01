@@ -1,16 +1,7 @@
 import { useState } from 'react'
+import { toClashAssetSlug } from '../utils/clashCatalog.js'
 
 const ASSET_BASE = 'https://assets.clashk.ing'
-
-function toSnakeCase(name) {
-  if (!name) return ''
-  return name
-    .toString()
-    .toLowerCase()
-    .replace(/[.'’]/g, '')
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_|_$/g, '')
-}
 
 /**
  * Maps item kinds to their specific asset path structures:
@@ -22,7 +13,7 @@ function toSnakeCase(name) {
  * - troops:    /troops/{name}/icon.webp
  */
 function getItemUrl(kind, name, level) {
-  const formattedName = toSnakeCase(name)
+  const formattedName = toClashAssetSlug(name)
 
   switch (kind) {
     case 'hero':

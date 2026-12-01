@@ -129,7 +129,14 @@ function ItemAttributes({ item }) {
 }
 
 function columnsFor(item) {
-  const columns = [{ key: 'level', label: 'Level', render: (level) => level.level }]
+  const columns = [
+    { key: 'level', label: 'Level', render: (level) => level.level },
+    {
+      key: 'icon',
+      label: 'Icon',
+      render: (level) => <CatalogImage item={item} level={level.level} className="h-8 w-8" />
+    }
+  ]
 
   if (item.type === 'buildings' || item.type === 'traps') {
     columns.push(
@@ -212,6 +219,7 @@ function columnsFor(item) {
 
   return columns.filter((column) =>
     column.key === 'level' ||
+    column.key === 'icon' ||
     item.levels.some((level) =>
       level[column.key] !== undefined &&
       (column.key !== 'dps' || Number(level.dps) > 0)
@@ -505,65 +513,72 @@ export default function ClashCatalog() {
             {filteredItems.length.toLocaleString('en-US')} items
           </p>
 
-          {selectedItem ? (
-            <ItemDetails
-              item={selectedItem}
-              townHallLimit={townHallLimit}
-              setTownHallLimit={setTownHallLimit}
-              maxTownHall={maxTownHall}
-            />
-          ) : (
-            <div className="rounded-2xl border border-slate-700/50 bg-[#182030] p-6 text-center">
-              <p className="font-clash text-lg uppercase text-white">No matching items</p>
-              <p className="mt-1 text-sm text-slate-400">Try another search or choose a different filter.</p>
-            </div>
-          )}
-
-          {filteredItems.length > 0 && (
-            <section aria-label="Catalog item list" className="space-y-3">
-              <h3 className="font-clash text-lg uppercase tracking-wide text-white">
-                Browse items
-              </h3>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                {visibleItems.map((item) => {
-                  const active = selectedItem?.id === item.id
-                  const iconLevel = getMaxLevel(item) || 1
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setSelectedId(item.id)}
-                      className={`flex min-w-0 items-center gap-2 rounded-xl border p-2.5 text-left transition-colors focus-ring ${
-                        active
-                          ? 'border-[#ffc800]/70 bg-[#182030]'
-                          : 'border-slate-700/50 bg-[#182030] hover:border-slate-500'
-                      }`}
-                    >
-                      <CatalogImage item={item} level={iconLevel} className="h-9 w-9 shrink-0" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold text-slate-100">{item.name}</span>
-                        <span className="mt-0.5 block truncate text-[10px] text-slate-400">
-                          {item.levels.length
-                            ? `${item.levels.length} levels`
-                            : CATALOG_TYPES.find((type) => type.key === item.type)?.label}
+          <div className="grid gap-4 lg:grid-cols-[minmax(15rem,0.9fr)_minmax(0,2fr)] lg:items-start">
+            {filteredItems.length > 0 && (
+              <aside
+                aria-label="Catalog item list"
+                className="min-w-0 rounded-2xl border border-slate-700/50 bg-[#182030] p-3 shadow-md lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
+              >
+                <h3 className="font-clash text-lg uppercase tracking-wide text-white">
+                  Browse items
+                </h3>
+                <div className="mt-3 grid max-h-[35vh] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:max-h-none lg:grid-cols-1">
+                  {visibleItems.map((item) => {
+                    const active = selectedItem?.id === item.id
+                    const iconLevel = getMaxLevel(item) || 1
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSelectedId(item.id)}
+                        className={`flex min-w-0 items-center gap-2 rounded-xl border p-2.5 text-left transition-colors focus-ring ${
+                          active
+                            ? 'border-[#ffc800]/70 bg-[#182030]'
+                            : 'border-slate-700/50 bg-[#182030] hover:border-slate-500'
+                        }`}
+                      >
+                        <CatalogImage item={item} level={iconLevel} className="h-9 w-9 shrink-0" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-semibold text-slate-100">{item.name}</span>
+                          <span className="mt-0.5 block truncate text-[10px] text-slate-400">
+                            {item.levels.length
+                              ? `${item.levels.length} levels`
+                              : CATALOG_TYPES.find((type) => type.key === item.type)?.label}
+                          </span>
                         </span>
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-              {visibleCount < filteredItems.length && (
-                <button
-                  type="button"
-                  onClick={() => setVisibleCount((count) => count + 48)}
-                  className="w-full rounded-xl border border-slate-700/50 bg-[#182030] px-4 py-3 text-xs font-bold text-slate-300 transition-colors hover:border-slate-500 hover:text-white focus-ring"
-                >
-                  Show {Math.min(48, filteredItems.length - visibleCount)} more
-                </button>
+                      </button>
+                    )
+                  })}
+                </div>
+                {visibleCount < filteredItems.length && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((count) => count + 48)}
+                    className="mt-2 w-full rounded-xl border border-slate-700/50 bg-[#182030] px-4 py-3 text-xs font-bold text-slate-300 transition-colors hover:border-slate-500 hover:text-white focus-ring"
+                  >
+                    Show {Math.min(48, filteredItems.length - visibleCount)} more
+                  </button>
+                )}
+              </aside>
+            )}
+
+            <div className="min-w-0">
+              {selectedItem ? (
+                <ItemDetails
+                  item={selectedItem}
+                  townHallLimit={townHallLimit}
+                  setTownHallLimit={setTownHallLimit}
+                  maxTownHall={maxTownHall}
+                />
+              ) : (
+                <div className="rounded-2xl border border-slate-700/50 bg-[#182030] p-6 text-center">
+                  <p className="font-clash text-lg uppercase text-white">No matching items</p>
+                  <p className="mt-1 text-sm text-slate-400">Try another search or choose a different filter.</p>
+                </div>
               )}
-            </section>
-          )}
+            </div>
+          </div>
         </>
       )}
       <p className="text-xs leading-relaxed text-slate-500">

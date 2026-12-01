@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { normalizeClashCatalog } from './clashCatalog.js'
+import {
+  getCatalogImageUrl,
+  normalizeClashCatalog,
+  toClashAssetSlug
+} from './clashCatalog.js'
 
 test('normalizes village values and deduplicates resources', () => {
   const items = normalizeClashCatalog({
@@ -35,6 +39,25 @@ test('preserves troop research cost and time on their published levels', () => {
   assert.equal(barbarian.levels[0].upgrade_time, 60)
   assert.equal(barbarian.levels[1].upgrade_cost, 200)
   assert.equal(barbarian.levels[1].upgrade_time, 120)
+})
+
+test('builds ClashKing URLs for punctuation-heavy names and item icons', () => {
+  assert.equal(toClashAssetSlug('X-Bow'), 'x-bow')
+  assert.equal(toClashAssetSlug("Builder's Hut"), "builder's_hut")
+  assert.equal(toClashAssetSlug("B.O.B's Hut"), "bob's_hut")
+
+  assert.equal(
+    getCatalogImageUrl({ name: 'X-Bow', type: 'buildings', village: 'home' }, 14),
+    'https://assets.clashk.ing/buildings/home-village/x-bow/level_14.webp'
+  )
+  assert.equal(
+    getCatalogImageUrl({ name: 'Rage Spell', type: 'spells' }),
+    'https://assets.clashk.ing/spells/rage_spell.webp'
+  )
+  assert.equal(
+    getCatalogImageUrl({ name: 'Giant Gauntlet', type: 'equipment' }),
+    'https://assets.clashk.ing/equipment/giant_gauntlet.webp'
+  )
 })
 
 test('rejects invalid or empty catalogs', () => {
