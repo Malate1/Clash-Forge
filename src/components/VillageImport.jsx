@@ -720,8 +720,15 @@ function extractVillageStats(data) {
   const siege = Array.isArray(data.siege_machines) ? data.siege_machines : []
 
   const townHall = buildings.find((entry) => Number(firstValue(entry, ['data', 'id'])) === 1000001)
+  const exportTimestamp = toTimestamp(data.timestamp)
   const active = [...buildings, ...heroes, ...units, ...spells, ...traps, ...pets, ...siege]
-    .filter((entry) => Number(entry && entry.timer) > 0).length
+    .filter((entry) => {
+      const timer = Number(entry && entry.timer)
+      return timer > 0 && (
+        !exportTimestamp ||
+        exportTimestamp + timer * 1000 > Date.now()
+      )
+    }).length
 
   return {
     townHall: firstValue(townHall, ['lvl', 'level']),
@@ -985,12 +992,31 @@ export default function VillageImport() {
   const [text, setText] = useState('')
   const [pasting, setPasting] = useState(false)
   const [comparing, setComparing] = useState(false)
-  const [, tick] = useState(0)
+  const [clock, tick] = useState(0)
 
   useEffect(() => {
     const timer = setInterval(() => tick((value) => value + 1), 30000)
     return () => clearInterval(timer)
   }, [])
+
+  useEffect(() => {
+    const now = Date.now()
+    const nextEndAt = upgrades.reduce((nearest, upgrade) => {
+      const endAt = Number(upgrade.endAt)
+      return endAt > now && endAt < nearest ? endAt : nearest
+    }, Infinity)
+    if (!Number.isFinite(nextEndAt)) return undefined
+
+    const timer = window.setTimeout(
+      () => tick((value) => value + 1),
+      Math.max(0, nextEndAt - now) + 1,
+    )
+    return () => window.clearTimeout(timer)
+  }, [upgrades, clock])
+
+  const activeUpgrades = upgrades.filter((upgrade) =>
+    !upgrade.endAt || upgrade.endAt > Date.now(),
+  )
 
   async function pasteVillage() {
     setPasting(true)
@@ -1182,7 +1208,7 @@ export default function VillageImport() {
               onUpdateManualLevel={updateManualLevel}
               onUpdateUpgradePlan={updateUpgradePlan}
               stats={stats}
-              upgrades={upgrades}
+              upgrades={activeUpgrades}
               builderCount={builderCount}
             />}
         </div>
@@ -1987,6 +2013,7 @@ function InfoRow({ label, value }) {
 function BuilderUpgrades({ upgrades, builderCount }) {
   const now = Date.now()
   const [onlineUpgradeData, setOnlineUpgradeData] = useState({})
+  const upgradeIds = upgrades.map((upgrade) => upgrade.id).join('|')
 
   useEffect(() => {
     let cancelled = false
@@ -1996,7 +2023,7 @@ function BuilderUpgrades({ upgrades, builderCount }) {
         if (!cancelled) setOnlineUpgradeData(Object.fromEntries(entries))
       })
     return () => { cancelled = true }
-  }, [upgrades])
+  }, [upgradeIds])
 
   const waitingForOnlineData = upgrades.some((upgrade) => !Object.hasOwn(onlineUpgradeData, upgrade.id))
 
