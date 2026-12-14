@@ -68,6 +68,7 @@ const HERO_EQUIPMENT = {
     "Spiky Ball",
     "Snake Bracelet",
     "Stick Horse",
+    "Blizzard Axe",
   ],
   "Archer Queen": [
     "Archer Puppet",
@@ -227,6 +228,7 @@ function EquipmentCard({ equipment, townHallLevel }) {
           <ItemIcon
             kind="equipment"
             name={equipment.name}
+            fallbackOnly={equipment.name === "Blizzard Axe"}
             className="h-7 w-7 shrink-0 grayscale opacity-50"
           />
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-400">
@@ -252,6 +254,7 @@ function EquipmentCard({ equipment, townHallLevel }) {
             <ItemIcon
               kind="equipment"
               name={equipment.name}
+              fallbackOnly={equipment.name === "Blizzard Axe"}
               className="w-6 h-6 shrink-0 object-contain drop-shadow"
             />
             <span className="text-slate-100 text-sm font-semibold truncate">
@@ -297,6 +300,7 @@ function HeroEquipmentLoadout({ hero, townHallLevel }) {
               <ItemIcon
                 kind="equipment"
                 name={equipment.name}
+                fallbackOnly={equipment.name === "Blizzard Axe"}
                 className="h-5 w-5 shrink-0"
               />
               <span className="min-w-0 flex-1 truncate text-[10px] text-slate-300">

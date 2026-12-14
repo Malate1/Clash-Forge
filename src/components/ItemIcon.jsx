@@ -109,13 +109,14 @@ export default function ItemIcon({
   name,
   level,
   village = 'home',
-  className = 'w-5 h-5'
+  className = 'w-5 h-5',
+  fallbackOnly = false
 }) {
   const [hasError, setHasError] = useState(false)
 
   const isTownHall = kind === 'townhall' || kind === 'th'
 
-  if (hasError || (!name && !level && !isTownHall)) {
+  if (fallbackOnly || hasError || (!name && !level && !isTownHall)) {
     return <FallbackGlyph kind={kind} name={name} village={village} className={className} />
   }
 
