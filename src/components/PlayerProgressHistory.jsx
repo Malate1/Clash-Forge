@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { formatNumber } from '../utils/format.js'
 import { isHeroPet, isSquad, isSuperTroop } from '../utils/troops.js'
 import { toastError } from '../utils/notifications.js'
+import ItemIcon from './ItemIcon.jsx'
 
 const KEY_PREFIX = 'clash-forge:player-progress:v1:'
 
@@ -154,9 +155,22 @@ export default function PlayerProgressHistory({ player }) {
             ? <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {itemChanges.slice(0, 12).map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-700/40 bg-slate-900/30 px-3 py-2">
-                  <span className="min-w-0">
-                    <strong className="block truncate text-xs text-slate-100">{item.name}</strong>
-                    <small className="text-[10px] text-slate-500">{item.category} · {item.village === 'builderBase' ? 'Builder Base' : 'Home Village'}</small>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <ItemIcon
+                      kind={{
+                        Hero: 'hero',
+                        Pet: 'pet',
+                        Spell: 'spell',
+                        Equipment: 'equipment'
+                      }[item.category] || 'troop'}
+                      name={item.name}
+                      village={item.village === 'builderBase' ? 'builderBase' : 'home'}
+                      className="h-8 w-8 shrink-0 object-contain"
+                    />
+                    <span className="min-w-0">
+                      <strong className="block truncate text-xs text-slate-100">{item.name}</strong>
+                      <small className="text-[10px] text-slate-500">{item.category} · {item.village === 'builderBase' ? 'Builder Base' : 'Home Village'}</small>
+                    </span>
                   </span>
                   <span className="shrink-0 font-clash text-sm text-emerald-300">{item.previousLevel} → {item.level}{item.maxLevel ? ` / ${item.maxLevel}` : ''}</span>
                 </div>
