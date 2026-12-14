@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Swal, toastError, toastSuccess } from '../utils/notifications.js'
 import armyMaxLevels from '../utils/armyMaxLevels.json'
+import { toClashAssetSlug } from '../utils/clashCatalog.js'
 
 const STORAGE_KEY = 'clash-forge-village-export'
 const VILLAGES_STORAGE_KEY = 'clash-forge-village-exports'
@@ -153,7 +154,7 @@ const DATA_NAMES = {
   1000084: 'Multi-Archer Tower',
   1000085: 'Ricochet Cannon',
   1000089: 'Firespitter',
-  1000097: 'Crafted Defense',
+  1000097: 'Crafting Station',
   12000000: 'Bomb',
   12000001: 'Spring Trap',
   12000002: 'Giant Bomb',
@@ -206,6 +207,131 @@ const DATA_NAMES = {
   4000132: 'Thrower',
   4000135: 'Troop Launcher',
   4000150: 'Furnace',
+  4000026: 'Super Barbarian',
+  4000027: 'Super Archer',
+  4000028: 'Super Wall Breaker',
+  4000029: 'Super Giant',
+  4000030: 'Ice Wizard',
+  4000031: 'Raged Barbarian',
+  4000032: 'Sneaky Archer',
+  4000033: 'Beta Minion',
+  4000034: 'Boxer Giant',
+  4000035: 'Bomber',
+  4000036: 'Power P.E.K.K.A',
+  4000037: 'Cannon Cart',
+  4000038: 'Drop Ship',
+  4000041: 'Baby Dragon',
+  4000042: 'Night Witch',
+  4000045: 'Battle Ram',
+  4000047: 'Royal Ghost',
+  4000048: 'Pumpkin Barbarian',
+  4000050: 'Giant Skeleton',
+  4000055: 'Sneaky Goblin',
+  4000056: 'Super Miner',
+  4000057: 'Rocket Balloon',
+  4000061: 'Skeleton Barrel',
+  4000063: 'Inferno Dragon',
+  4000064: 'Super Valkyrie',
+  4000066: 'Super Witch',
+  4000067: 'M.E.C.H.A',
+  4000070: 'Hog Glider',
+  4000072: 'Party Wizard',
+  4000076: 'Ice Hound',
+  4000080: 'Super Bowler',
+  4000081: 'Super Dragon',
+  4000083: 'Super Wizard',
+  4000084: 'Super Minion',
+  4000094: 'Ram Rider',
+  4000098: 'Super Hog Rider',
+  4000101: 'Barcher',
+  4000102: 'Witch Golem',
+  4000103: 'Hog Wizard',
+  4000104: 'Lavaloon',
+  4000106: 'Electrofire Wizard',
+  4000109: 'Ruin Witch',
+  4000118: 'C.O.O.K.I.E',
+  4000119: 'Firecracker',
+  4000120: 'Azure Dragon',
+  4000121: 'Barbarian Kicker',
+  4000122: 'Giant Thrower',
+  4000125: 'Broom Witch',
+  4000130: 'Ice Minion',
+  4000136: 'Debt Collector',
+  4000142: 'Snake Barrel',
+  4000147: 'Super Yeti',
+  4000156: 'Giant Giant',
+  4000157: 'K.A.N.E',
+  4000158: 'The Disarmer',
+  4000159: 'YEETer',
+  4000167: 'Meteor Golem',
+  4000177: 'Meteor Golem',
+  4000185: 'Elephant Rider',
+  4000188: 'Sky Wagon',
+  4000190: 'Yeti Undertaker',
+  4000194: 'Totem Thrower',
+  4000195: 'Barch Squad',
+  4000196: 'Giant Wizard Squad',
+  4000197: 'Wall Breaker Squad',
+  4000198: 'Minion Squad',
+  4000199: 'Balloon Squad',
+  4000200: 'Golem Witch Squad',
+  4000201: 'Hog Rider Squad',
+  4000202: 'Miner Squad',
+  4000203: 'Healer Squad',
+  4000204: 'P.E.K.K.A Titan Squad',
+  4000205: 'Dragons Squad',
+  4000206: 'Baby Dragon Squad',
+  1000033: 'Wall',
+  1000034: 'Builder Hall',
+  1000035: 'Elixir Collector',
+  1000036: 'Elixir Storage',
+  1000037: 'Gold Mine',
+  1000038: 'Gold Storage',
+  1000039: 'Clock Tower',
+  1000040: 'Builder Barracks',
+  1000041: 'Double Cannon',
+  1000042: 'Army Camp',
+  1000043: 'Hidden Tesla',
+  1000044: 'Cannon',
+  1000045: 'Multi Mortar',
+  1000046: 'Star Laboratory',
+  1000047: 'B.O.T.O’s Shack',
+  1000048: 'Archer Tower',
+  1000049: 'Reinforcement Camp',
+  1000050: 'Firecrackers',
+  1000051: 'Guard Post',
+  1000052: 'Mega Tesla',
+  1000053: 'Battle Machine',
+  1000054: 'Air Bombs',
+  1000055: 'Crusher',
+  1000056: 'Roaster',
+  1000057: 'Giant Cannon',
+  1000058: 'Gem Mine',
+  1000063: 'Lava Launcher',
+  1000064: "B.O.B's Hut",
+  1000065: 'B.O.B Control',
+  1000078: "O.T.T.O's Outpost",
+  1000080: 'Battle Copter',
+  1000081: 'X-Bow',
+  1000082: 'Healing Hut',
+  1000086: 'Revenge Tower',
+  1000093: 'Helper Hut',
+  1000102: 'Super Wizard Tower',
+  1000105: 'Guardian Shrine',
+  1000106: 'Squad Barracks',
+  1000107: 'Spiky Tower',
+  1000108: 'Firecracker Tower',
+  12000010: 'Spring Trap',
+  12000011: 'Push Trap',
+  12000013: 'Mine',
+  12000014: 'Mega Mine',
+  28000003: 'Battle Machine',
+  28000005: 'Battle Copter',
+  26000006: "Santa's Surprise",
+  26000073: 'Bag of Frostmites',
+  26000120: 'Totem Spell',
+  26000123: 'Angry Spell',
+  26000153: 'Heroic Spell',
   26000000: 'Lightning Spell',
   26000001: 'Healing Spell',
   26000002: 'Rage Spell',
@@ -241,6 +367,28 @@ function formatDataId(value) {
   return DATA_NAMES[value] || `Data #${value}`
 }
 
+const BUILDER_BASE_ITEM_IDS = new Set([
+  ...Array.from({ length: 31 }, (_, index) => 1000033 + index),
+  1000065, 1000078, 1000080, 1000081, 1000082,
+  12000010, 12000011, 12000013, 12000014,
+  28000003, 28000005,
+  4000031, 4000032, 4000033, 4000034, 4000035, 4000036, 4000037, 4000038,
+  4000041, 4000042, 4000070, 4000106,
+])
+
+function dataVillage(dataId, entry) {
+  const village = firstValue(entry, ['village', 'villageType'])
+  if (typeof village === 'string' && /builder/i.test(village)) return 'builderBase'
+  return BUILDER_BASE_ITEM_IDS.has(Number(dataId)) ? 'builderBase' : 'home'
+}
+
+function nameForDataEntry(entry, dataId) {
+  const name = firstValue(entry, [
+    'name', 'displayName', 'buildingName', 'unitName', 'typeName', 'itemName'
+  ])
+  return typeof name === 'string' && name.trim() ? name.trim() : formatDataId(dataId)
+}
+
 const GAME_DATA_BASE = 'https://raw.githubusercontent.com/chiefpansancolt/clash-of-clans-data/main/data/home'
 const UPGRADE_TIME_CACHE_KEY = 'clash-forge-upgrade-data-cache:v2'
 const UPGRADE_TIME_CACHE_TTL = 7 * 24 * 60 * 60 * 1000
@@ -267,7 +415,7 @@ const BUILDING_FOLDER_BY_ID = {
   1000012: 'defenses', 1000013: 'defenses', 1000019: 'defenses', 1000021: 'defenses',
   1000027: 'defenses', 1000028: 'defenses', 1000031: 'defenses', 1000032: 'defenses',
   1000067: 'defenses', 1000072: 'defenses', 1000077: 'defenses', 1000079: 'defenses',
-  1000084: 'defenses', 1000085: 'defenses', 1000089: 'defenses', 1000097: 'crafted-defenses',
+  1000084: 'defenses', 1000085: 'defenses', 1000089: 'defenses', 1000097: 'defenses',
   1000010: 'walls',
 }
 
@@ -435,7 +583,7 @@ function makeProgressItems(village) {
       const occurrence = occurrences.get(dataId) || 0
       occurrences.set(dataId, occurrence + 1)
       const id = `${key}:${dataId}:${occurrence}`
-      const name = formatDataId(dataId)
+      const name = nameForDataEntry(entry, dataId)
       const rawLevel = firstValue(entry, ['lvl', 'level'])
       const exportedLevel = rawLevel === null ? null : Number(rawLevel)
       items.push({
@@ -444,6 +592,7 @@ function makeProgressItems(village) {
         dataCollection: key,
         category: label,
         name,
+        village: dataVillage(dataId, entry),
         kind: key === 'buildings' ? 'building'
           : key === 'traps' ? 'trap'
             : key === 'heroes' ? 'hero'
@@ -484,8 +633,9 @@ function extractRealExportUpgrades(data) {
         itemId: `${key}:${dataId}:${occurrence}`,
         category: label,
         dataCollection: key,
-        name: formatDataId(dataId),
+        name: nameForDataEntry(entry, dataId),
         dataId,
+        village: dataVillage(dataId, entry),
         level,
         fromLevel: level,
         toLevel: Number.isFinite(Number(level)) ? Number(level) + 1 : null,
@@ -1065,9 +1215,10 @@ function comparisonItems(village) {
               : key === 'spells' ? 'spell' : 'troop'
       items.set(id, {
         id,
-        name: formatDataId(dataId),
+        name: nameForDataEntry(entry, dataId),
         category: label,
         kind,
+        village: dataVillage(dataId, entry),
         level: firstValue(entry, ['lvl', 'level']),
       })
     })
@@ -1124,7 +1275,7 @@ function VillageComparison({ villages }) {
                 ? leftItem ? 'Not in second export' : 'Not in first export'
                 : delta === 0 ? 'Same level' : `${delta > 0 ? leftName : rightName} +${Math.abs(delta)}`
               return <tr key={id} className="border-t border-slate-700/30 text-slate-300">
-                <td className="px-3 py-2.5"><span className="inline-flex items-center gap-2"><span className="h-7 w-7 shrink-0"><VillageItemIcon kind={item.kind} name={item.name} level={leftItem?.level || rightItem?.level} /></span><span><span className="block text-xs font-semibold text-slate-100">{item.name}</span><span className="text-[10px] text-slate-500">{item.category}</span></span></span></td>
+                <td className="px-3 py-2.5"><span className="inline-flex items-center gap-2"><span className="h-7 w-7 shrink-0"><VillageItemIcon kind={item.kind} name={item.name} level={leftItem?.level || rightItem?.level} village={item.village} /></span><span><span className="block text-xs font-semibold text-slate-100">{item.name}</span><span className="text-[10px] text-slate-500">{item.category}</span></span></span></td>
                 <td className="px-3 py-2.5 font-clash">{leftLevel ?? '—'}</td>
                 <td className="px-3 py-2.5 font-clash">{rightLevel ?? '—'}</td>
                 <td className={`px-3 py-2.5 text-xs font-semibold ${delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-amber-300' : 'text-slate-400'}`}>{difference}</td>
@@ -1173,7 +1324,8 @@ function VillageDashboard({
   const exportedAt = toTimestamp(village?.timestamp)
   const entriesFor = (key) => (Array.isArray(village?.[key]) ? village[key] : []).map((entry, index) => ({
     ...entry,
-    name: formatDataId(firstValue(entry, ['data', 'id'])),
+    name: nameForDataEntry(entry, firstValue(entry, ['data', 'id'])),
+    village: dataVillage(firstValue(entry, ['data', 'id']), entry),
     id: `${key}-${firstValue(entry, ['data', 'id'])}-${index}`,
   }))
   const buildings = entriesFor('buildings')
@@ -1230,7 +1382,7 @@ function VillageDashboard({
       <div className="village-stat-grid">
         {categories.map(([label, count, kind, item]) => (
           <div className="village-stat" key={label}>
-            <span className="village-stat-icon"><VillageItemIcon kind={kind} name={item?.name} level={item?.lvl} /></span>
+            <span className="village-stat-icon"><VillageItemIcon kind={kind} name={item?.name} level={item?.lvl} village={item?.village} /></span>
             <div><strong>{count}</strong><small>{label}</small></div>
           </div>
         ))}
@@ -1482,7 +1634,7 @@ function VillageProgress({
               const optionMax = Math.max(maxLevel || 0, Number.isFinite(level) ? level : 0)
               return (
                 <div className="village-item-card" key={item.id}>
-                  <span className="village-item-icon"><VillageItemIcon kind={item.kind} name={item.name} level={level} /></span>
+                  <span className="village-item-icon"><VillageItemIcon kind={item.kind} name={item.name} level={level} village={item.village} /></span>
                   <div className="min-w-0 flex-1">
                     <strong>{item.name}</strong>
                     <small>{item.category} · {maxLevel ? `TH${townHallLevel} max ${maxLevel}` : 'TH cap unavailable'}</small>
@@ -1764,20 +1916,53 @@ function UpgradePlanner({
 }
 
 const VILLAGE_ASSET_BASE = 'https://assets.clashk.ing'
+const SEASONAL_DEFENSE_SLUGS = new Set([
+  'air_bombs',
+  'bomb_hive',
+  'cake-a-pult',
+  'crusher_mortar',
+  'flame_spinner',
+  'hero_bell',
+  'hero_hunter',
+  'hook_tower',
+  'hot_candle',
+  'lava_launcher',
+  'light_beam',
+  'roaster',
+])
 
-function villageAssetUrl(kind, name, level) {
-  const clean = String(name || '').toLowerCase().replace(/[.'’]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
-  if (!clean) return null
-  if (kind === 'building') return `${VILLAGE_ASSET_BASE}/buildings/home-village/${clean}/level_${Math.max(1, Number(level) || 1)}.webp`
-  if (kind === 'trap') return `${VILLAGE_ASSET_BASE}/traps/home-village/${clean}/level_${Math.max(1, Number(level) || 1)}.webp`
+function villageAssetUrl(kind, name, level, village = 'home') {
+  const rawName = String(name || '').trim()
+  const clean = toClashAssetSlug(rawName)
+  if (!clean || /^data_\d+$/i.test(clean)) return null
+  const levelNumber = Math.max(1, Number(level) || 1)
+
+  if (kind === 'building') {
+    const seasonalName = rawName.replace(/^temporary(?:\s+crafted)?\s+/i, '')
+    const seasonalSlug = toClashAssetSlug(seasonalName)
+    const isSeasonal =
+      village !== 'builderBase' &&
+      SEASONAL_DEFENSE_SLUGS.has(seasonalSlug)
+    const villagePath = isSeasonal
+      ? 'seasonal-defense'
+      : village === 'builderBase' ? 'builder-base' : 'home-village'
+    return `${VILLAGE_ASSET_BASE}/buildings/${villagePath}/${isSeasonal ? seasonalSlug : clean}/level_${levelNumber}.webp`
+  }
+  if (kind === 'trap') {
+    const villagePath = village === 'builderBase' ? 'builder-base' : 'home-village'
+    return `${VILLAGE_ASSET_BASE}/traps/${villagePath}/${clean}/level_${levelNumber}.webp`
+  }
   if (kind === 'hero' || kind === 'pet' || kind === 'troop') return `${VILLAGE_ASSET_BASE}/${kind === 'hero' ? 'heroes' : kind === 'pet' ? 'pets' : 'troops'}/${clean}/icon.webp`
   if (kind === 'spell') return `${VILLAGE_ASSET_BASE}/spells/${clean}.webp`
   return null
 }
 
-function VillageItemIcon({ kind, name, level, fallback }) {
+function VillageItemIcon({ kind, name, level, fallback, village = 'home' }) {
   const [failed, setFailed] = useState(false)
-  const src = villageAssetUrl(kind, name, level)
+  const src = villageAssetUrl(kind, name, level, village)
+
+  useEffect(() => setFailed(false), [src])
+
   return src && !failed
     ? <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
     : <span aria-hidden="true">{fallback ?? (kind === 'hero' ? '⚔' : kind === 'trap' ? '✹' : kind === 'spell' ? '✦' : '◆')}</span>
@@ -1788,7 +1973,7 @@ function VillageItemGrid({ title, items, empty }) {
     <h4 className="font-clash text-xl text-white uppercase tracking-wide mb-4">{title}</h4>
     {items.length ? <div className="village-item-grid">{items.map((item) => (
       <div className="village-item-card" key={item.id}>
-        <span className="village-item-icon"><VillageItemIcon kind={item.kind} name={item.name} level={item.lvl} /></span>
+        <span className="village-item-icon"><VillageItemIcon kind={item.kind} name={item.name} level={item.lvl} village={item.village} /></span>
         <div className="min-w-0"><strong>{item.name}</strong><small>{item.category} · Level {item.lvl ?? '—'}</small></div>
       </div>
     ))}</div> : <p className="text-sm text-slate-400">{empty}</p>}
@@ -1850,7 +2035,7 @@ function BuilderUpgrades({ upgrades, builderCount }) {
               <div key={upgrade.id} className="village-upgrade-row">
                 <div className="village-upgrade-icon"><VillageItemIcon
                   kind={upgrade.category === 'Hero' ? 'hero' : upgrade.category === 'Trap' ? 'trap' : upgrade.category === 'Troop' || upgrade.category === 'Siege Machine' ? 'troop' : upgrade.category === 'Spell' ? 'spell' : upgrade.category === 'Pet' ? 'pet' : 'building'}
-                  name={upgrade.name} level={upgrade.level}
+                  name={upgrade.name} level={upgrade.level} village={upgrade.village}
                 /></div>
                 <div className="flex-1 min-w-0"><div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
