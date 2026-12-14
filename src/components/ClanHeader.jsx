@@ -2,8 +2,6 @@ import { useState } from 'react'
 import StatPanel from './StatPanel.jsx'
 import ItemIcon from './ItemIcon.jsx'
 import { formatNumber } from '../utils/format.js'
-import { TagAgeSummary } from './TagAgeEstimator.jsx'
-import { estimateTagAge } from '../utils/tagAge.js'
 
 const CLASH_ASSET_BASE = 'https://assets.clashk.ing'
 
@@ -53,29 +51,25 @@ export default function ClanHeader({ clan }) {
             </span>
           </div>
           <div className="mt-2">
-            <TagAgeSummary estimate={estimateTagAge(clan.tag)} subject="clan" compact />
+            <p
+              className={`text-xs leading-relaxed text-slate-300 sm:text-sm ${
+                descriptionHasMore && !descriptionExpanded ? 'line-clamp-2 sm:line-clamp-none' : ''
+              }`}
+            >
+              {description || 'No description set.'}
+            </p>
+            {descriptionHasMore && (
+              <button
+                type="button"
+                aria-expanded={descriptionExpanded}
+                onClick={() => setExpandedDescriptionTag(descriptionExpanded ? null : clan.tag)}
+                className="mt-1 text-[10px] font-bold text-slate-400 hover:text-slate-200 sm:hidden"
+              >
+                {descriptionExpanded ? 'Show less' : 'Read full description'}
+              </button>
+            )}
           </div>
         </div>
-      </div>
-
-      <div className="mt-3">
-        <p
-          className={`text-xs leading-relaxed text-slate-300 sm:text-sm ${
-            descriptionHasMore && !descriptionExpanded ? 'line-clamp-2 sm:line-clamp-none' : ''
-          }`}
-        >
-          {description || 'No description set.'}
-        </p>
-        {descriptionHasMore && (
-          <button
-            type="button"
-            aria-expanded={descriptionExpanded}
-            onClick={() => setExpandedDescriptionTag(descriptionExpanded ? null : clan.tag)}
-            className="mt-1 text-[10px] font-bold text-slate-400 hover:text-slate-200 sm:hidden"
-          >
-            {descriptionExpanded ? 'Show less' : 'Read full description'}
-          </button>
-        )}
       </div>
 
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-6">
