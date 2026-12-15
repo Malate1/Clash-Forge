@@ -175,6 +175,48 @@ html:not(.dark) main .text-cyan-300 { color: var(--status-info-text) !important;
 html:not(.dark) main .text-fuchsia-400 { color: var(--status-purple-text) !important; }
 html:not(.dark) main .hover\:text-yellow-300:hover { color: var(--gold-text) !important; }
 
+html:not(.dark) .war-roster-matchups {
+  border-color: #d7dee8 !important;
+  background-color: #fff !important;
+}
+html:not(.dark) .war-roster-header,
+html:not(.dark) .war-roster-teams {
+  border-color: #e2e8f0 !important;
+}
+html:not(.dark) .war-roster-teams {
+  background-color: #f1f5f9 !important;
+}
+html:not(.dark) .war-roster-row:nth-child(even) {
+  background-color: #f8fafc;
+}
+html:not(.dark) .war-roster-position {
+  color: #475569 !important;
+}
+html:not(.dark) .war-roster-member {
+  border-color: #f2d783 !important;
+  background-color: #fffbeb !important;
+}
+html:not(.dark) .war-roster-opponent-member {
+  border-color: #dbe3ed !important;
+  background-color: #fff !important;
+}
+html:not(.dark) .war-roster-attack-slot {
+  border-color: #dbe3ed !important;
+  background-color: #f1f5f9 !important;
+}
+html:not(.dark) .war-roster-summary {
+  background-color: #f1f5f9 !important;
+  color: #475569 !important;
+}
+html:not(.dark) .war-roster-summary.bg-emerald-500\/10 {
+  background-color: #ecfdf5 !important;
+  color: #047857 !important;
+}
+html:not(.dark) .war-roster-empty {
+  border-color: #cbd5e1 !important;
+  color: #64748b !important;
+}
+
 .hover\:bg-slate-800:hover,
 .hover\:bg-slate-800\/40:hover,
 .hover\:bg-slate-800\/50:hover,

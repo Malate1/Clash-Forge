@@ -176,7 +176,7 @@ function AttackStars({ count }) {
 function MatchupMember({ member, attacksPerMember, isOurClan, targets, incomingAttacks = [] }) {
   if (!member) {
     return (
-      <div className="min-w-0 rounded-lg border border-dashed border-slate-800 px-2 py-2.5 text-center text-xs text-slate-600 sm:px-3">
+      <div className="war-roster-empty min-w-0 rounded-lg border border-dashed border-slate-800 px-2 py-2.5 text-center text-xs text-slate-600 sm:px-3">
         No member
       </div>
     )
@@ -188,7 +188,7 @@ function MatchupMember({ member, attacksPerMember, isOurClan, targets, incomingA
   const wasThreeStarred = Number(bestIncomingAttack?.stars) >= 3
 
   return (
-    <div className={`min-w-0 rounded-lg border px-2 py-2 sm:px-3 ${
+    <div className={`war-roster-member ${isOurClan ? '' : 'war-roster-opponent-member'} min-w-0 rounded-lg border px-2 py-2 sm:px-3 ${
       isOurClan
         ? 'border-[#ffc800]/20 bg-[#ffc800]/[0.04]'
         : 'border-slate-700/50 bg-[#0d121d]'
@@ -215,7 +215,7 @@ function MatchupMember({ member, attacksPerMember, isOurClan, targets, incomingA
         const target = attack ? targets.get(normalizeWarTag(attack.defenderTag)) : null
         const targetName = target?.name || attack?.defenderTag || ''
         return (
-          <div key={index} className="min-w-0 rounded border border-slate-700/40 bg-slate-900/40 px-1.5 py-1">
+          <div key={index} className="war-roster-attack-slot min-w-0 rounded border border-slate-700/40 bg-slate-900/40 px-1.5 py-1">
             <p className="text-[9px] font-bold uppercase tracking-wide text-slate-500">Attack {index + 1}</p>
             {attack ? (
               <>
@@ -234,7 +234,7 @@ function MatchupMember({ member, attacksPerMember, isOurClan, targets, incomingA
         )
       })}
     </div>
-    <div className={`mt-1.5 flex min-w-0 items-center justify-between gap-1 rounded px-1.5 py-1 text-[9px] ${
+    <div className={`war-roster-summary mt-1.5 flex min-w-0 items-center justify-between gap-1 rounded px-1.5 py-1 text-[9px] ${
       wasThreeStarred ? 'bg-emerald-500/10 text-emerald-300' : 'bg-slate-900/40 text-slate-400'
     }`}>
       <span className="truncate">{isOurClan ? 'Enemy best hit' : 'Our best hit'}</span>
@@ -278,8 +278,8 @@ function WarRosterMatchups({ us, them, attacksPerMember }) {
   const attacksAgainstThem = mapAttacksByDefender(us)
 
   return (
-    <section className="overflow-hidden rounded-xl border-2 border-slate-700/60 bg-[#182030] shadow-md">
-      <div className="border-b border-slate-700/60 px-3 py-3 sm:px-4">
+    <section className="war-roster-matchups overflow-hidden rounded-xl border-2 border-slate-700/60 bg-[#182030] shadow-md">
+      <div className="war-roster-header border-b border-slate-700/60 px-3 py-3 sm:px-4">
         <h2 className="font-clash text-lg font-bold uppercase tracking-wide text-slate-100 sm:text-xl">
           War roster matchups
         </h2>
@@ -288,7 +288,7 @@ function WarRosterMatchups({ us, them, attacksPerMember }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] items-center gap-1 border-b border-slate-700/60 bg-[#0d121d] px-2 py-2 sm:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] sm:gap-2 sm:px-4">
+      <div className="war-roster-teams grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] items-center gap-1 border-b border-slate-700/60 bg-[#0d121d] px-2 py-2 sm:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] sm:gap-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
           {us?.badgeUrls?.small && (
             <img src={us.badgeUrls.small} alt="" className="h-6 w-6 shrink-0 object-contain sm:h-8 sm:w-8" />
@@ -312,7 +312,7 @@ function WarRosterMatchups({ us, them, attacksPerMember }) {
         {positions.map((position, index) => (
           <div
             key={position}
-            className={`grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] items-stretch gap-1 rounded-lg p-1 sm:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] sm:gap-2 sm:p-1.5 ${
+            className={`war-roster-row grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] items-stretch gap-1 rounded-lg p-1 sm:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] sm:gap-2 sm:p-1.5 ${
               index % 2 ? 'bg-[#0f1523]/60' : ''
             }`}
           >
@@ -323,7 +323,7 @@ function WarRosterMatchups({ us, them, attacksPerMember }) {
               targets={opponentMembersByTag}
               incomingAttacks={attacksAgainstOur.get(normalizeWarTag(ourPositionMap.get(position)?.tag)) || []}
             />
-            <span className="flex items-center justify-center font-mono text-[10px] font-bold text-slate-500 sm:text-xs">
+            <span className="war-roster-position flex items-center justify-center font-mono text-[10px] font-bold text-slate-500 sm:text-xs">
               #{position}
             </span>
             <MatchupMember
