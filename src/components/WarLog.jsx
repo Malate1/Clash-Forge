@@ -103,7 +103,7 @@ export default function WarLog({ items, clanTag }) {
                 <button
                   type="button"
                   onClick={() => setOpenIndex(isOpen ? null : i)}
-                  className="ml-1 rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1 font-clash text-[10px] uppercase tracking-wider text-[#ffc800] transition-colors hover:border-slate-500 hover:bg-slate-800"
+                  className="war-log-view-button ml-1 rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1 font-clash text-[10px] uppercase tracking-wider text-[#ffc800] transition-colors hover:border-slate-500 hover:bg-slate-800"
                 >
                   {isOpen ? 'Hide' : 'View'}
                 </button>
