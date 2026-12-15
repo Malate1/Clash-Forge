@@ -44,6 +44,10 @@ export default function WarsPage() {
     fetchers[activeTab]()
       .then((res) => setData((d) => ({ ...d, [activeTab]: res })))
       .catch((err) => {
+        if (activeTab === 'cwl' && err instanceof CocApiError && err.status === 404) {
+          setData((d) => ({ ...d, cwl: { state: 'notInWar' } }))
+          return
+        }
         setError((e) => ({
           ...e,
           [activeTab]: err instanceof CocApiError ? err.message : 'Unexpected error.'

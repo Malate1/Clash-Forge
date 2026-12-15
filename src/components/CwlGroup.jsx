@@ -157,7 +157,12 @@ export default function CwlGroup({ group, clanTag }) {
   if (!group || group.state === 'notInWar') {
     return (
       <div className="bg-[#182030] border-2 border-slate-700/60 rounded-xl p-8 text-center text-slate-400 text-sm shadow-md">
-        This clan isn't currently in a Clan War League season.
+        <p className="font-clash text-lg font-bold uppercase tracking-wide text-slate-200">
+          No active CWL group found
+        </p>
+        <p className="mx-auto mt-2 max-w-xl leading-relaxed">
+          This clan may not have joined the current Clan War League season, or sign-ups may not be open yet. Check the clan tag and try again later.
+        </p>
       </div>
     )
   }
