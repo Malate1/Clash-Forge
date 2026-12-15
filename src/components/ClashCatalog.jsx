@@ -192,7 +192,8 @@ const MAGIC_SNACK_GUIDES = {
   '3x Battle Bake': 'Triples Gold, Elixir, and Dark Elixir loot from your next Home Village battle.',
   '2x Battle Bake': 'Doubles Gold, Elixir, and Dark Elixir loot from your next Home Village battle.',
   'Clan Castle Slice': 'Automatically fills the Clan Castle with reinforcements for its next eligible battle.',
-  'Star Bonus Snack': 'Refreshes the Home Village Star Bonus, immediately or when the current bonus ends.'
+  'Star Bonus Snack': 'Refreshes the Home Village Star Bonus, immediately or when the current bonus ends.',
+  'Loot Cart Lolly': 'ClashKing’s published game data does not yet include this snack’s effect details. Check its in-game description for the exact effect, duration, and limits.'
 }
 
 const GUIDE_SOURCES = {

@@ -56,6 +56,14 @@ const ITEM_FIELDS = [
   'activation_expiry'
 ]
 
+const SUPPLEMENTAL_ITEMS = [
+  {
+    type: 'magic_snacks',
+    item: { name: 'Loot Cart Lolly' },
+    assetUnavailable: true
+  }
+]
+
 function isDisplayableValue(value) {
   return value !== undefined && value !== null && value !== ''
 }
@@ -63,6 +71,8 @@ function isDisplayableValue(value) {
 function inferVillage(type, item) {
   if (item.village === 'home') return 'home'
   if (item.village === 'builderBase') return 'builder'
+  if (type === 'magic_snacks' && item.name === 'Builder Bite') return 'home'
+  if (type === 'magic_items' && item.name === 'Builder Potion') return 'home'
   if (type === 'resources') {
     if (/^builder /i.test(item.name)) return 'builder'
     if (/capital|raid medal/i.test(item.name)) return 'capital'
@@ -108,6 +118,11 @@ function cleanItem(type, item) {
   }
 }
 
+function progressionScore(item) {
+  return item.levels.reduce((score, level) =>
+    score + Number(Number(level.upgrade_cost) > 0) + Number(Number(level.upgrade_time) > 0), 0)
+}
+
 export function normalizeClashCatalog(rawData) {
   if (!rawData || typeof rawData !== 'object') {
     throw new Error('ClashKing returned an invalid game-data catalog.')
@@ -124,14 +139,30 @@ export function normalizeClashCatalog(rawData) {
       .map((item) => cleanItem(key, item))
   })
 
+  for (const { type, item, assetUnavailable } of SUPPLEMENTAL_ITEMS) {
+    if (!items.some((entry) =>
+      entry.type === type && entry.name.toLowerCase() === item.name.toLowerCase()
+    )) {
+      const supplementalItem = cleanItem(type, item)
+      if (assetUnavailable) supplementalItem.assetUnavailable = true
+      items.push(supplementalItem)
+    }
+  }
+
   const uniqueItems = []
-  const seen = new Set()
+  const seen = new Map()
   for (const item of items) {
     const key = item.type === 'resources'
       ? `${item.type}:${item.name.toLowerCase()}`
       : item.id
-    if (seen.has(key)) continue
-    seen.add(key)
+    const previousIndex = seen.get(key)
+    if (previousIndex !== undefined) {
+      if (progressionScore(item) > progressionScore(uniqueItems[previousIndex])) {
+        uniqueItems[previousIndex] = item
+      }
+      continue
+    }
+    seen.set(key, uniqueItems.length)
     uniqueItems.push(item)
   }
 
@@ -144,7 +175,7 @@ export function normalizeClashCatalog(rawData) {
 
 export async function fetchClashCatalog(signal) {
   const response = await fetch(CLASH_DATA_URL, {
-    cache: 'force-cache',
+    cache: 'no-cache',
     signal
   })
 
@@ -167,6 +198,8 @@ export function toClashAssetSlug(name) {
 }
 
 export function getCatalogImageUrl(item, level = 1) {
+  if (item.assetUnavailable) return ''
+
   const slug = toClashAssetSlug(item.name)
   const villagePath = item.village === 'builder' ? 'builder-base' : 'home-village'
   let path
