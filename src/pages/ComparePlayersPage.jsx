@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CocApiError, getPlayer, normalizeTag } from '../api/coc.js'
+import { CocApiError, getClanMembers, getPlayer, normalizeTag } from '../api/coc.js'
 import ItemIcon from '../components/ItemIcon.jsx'
 import { comparePlayerItems } from '../utils/playerComparison.js'
 import { formatNumber } from '../utils/format.js'
@@ -55,6 +55,10 @@ export default function ComparePlayersPage() {
   const [rightTag, setRightTag] = useState(() => searchParams.get('b') || '')
   const [players, setPlayers] = useState({ left: null, right: null })
   const [errors, setErrors] = useState({ left: '', right: '' })
+  const [rosterMembers, setRosterMembers] = useState([])
+  const [rosterClanName, setRosterClanName] = useState('')
+  const [rosterLoading, setRosterLoading] = useState(false)
+  const [rosterError, setRosterError] = useState('')
   const [loading, setLoading] = useState(false)
   const [category, setCategory] = useState('All')
   const requestId = useRef(0)
@@ -104,6 +108,57 @@ export default function ComparePlayersPage() {
     loadComparison(leftTag, rightTag, true)
   }
 
+  function updateTag(side, value) {
+    if (side === 'left') setLeftTag(value)
+    else setRightTag(value)
+    setRosterMembers([])
+    setRosterClanName('')
+    setRosterError('')
+  }
+
+  async function loadClanRoster() {
+    const sourceTag = normalizeTag(leftTag) || normalizeTag(rightTag)
+    if (!sourceTag) {
+      setRosterError('Enter a player tag first to load their clan roster.')
+      return
+    }
+
+    setRosterLoading(true)
+    setRosterError('')
+    setRosterMembers([])
+    setRosterClanName('')
+    try {
+      const sourcePlayer = [players.left, players.right].find(
+        (player) => normalizeTag(player?.tag) === sourceTag,
+      ) || await getPlayer(sourceTag)
+      const clanTag = normalizeTag(sourcePlayer.clan?.tag)
+      if (!clanTag) {
+        setRosterError(`${sourcePlayer.name || 'This player'} is not currently in a clan.`)
+        return
+      }
+
+      const roster = await getClanMembers(clanTag)
+      const members = Array.isArray(roster.items) ? roster.items : []
+      if (!members.length) {
+        setRosterError('No clan members were returned for this clan.')
+        return
+      }
+      setRosterMembers(members)
+      setRosterClanName(sourcePlayer.clan.name || 'Clan')
+    } catch (error) {
+      setRosterError(errorMessage(error))
+    } finally {
+      setRosterLoading(false)
+    }
+  }
+
+  function selectRosterMember(side, tag) {
+    if (!tag) return
+    if (side === 'left') setLeftTag(tag)
+    else setRightTag(tag)
+    setRosterError('')
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <header className="border-b border-slate-700/60 pb-4">
@@ -116,21 +171,46 @@ export default function ComparePlayersPage() {
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
             First player tag
-            <input value={leftTag} onChange={(event) => setLeftTag(event.target.value)} placeholder="#PLAYER_TAG" autoComplete="off" className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-3 py-2.5 font-mono text-sm text-slate-100 outline-none focus:border-[#ffc800]" />
+            <input value={leftTag} onChange={(event) => updateTag('left', event.target.value)} placeholder="#PLAYER_TAG" autoComplete="off" className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-3 py-2.5 font-mono text-sm text-slate-100 outline-none focus:border-[#ffc800]" />
+            {rosterMembers.length > 0 && (
+              <select value="" onChange={(event) => selectRosterMember('left', event.target.value)} aria-label="Choose first player from clan roster" className="mt-2 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-3 py-2.5 text-xs font-semibold normal-case text-slate-200">
+                <option value="">Choose a player from {rosterClanName}</option>
+                {rosterMembers.map((member) => (
+                  <option key={member.tag} value={normalizeTag(member.tag)}>{member.name} · {member.tag}</option>
+                ))}
+              </select>
+            )}
             {errors.left && <span className="mt-1 block text-xs font-normal normal-case text-rose-300">{errors.left}</span>}
           </label>
           <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
             Second player tag
-            <input value={rightTag} onChange={(event) => setRightTag(event.target.value)} placeholder="#PLAYER_TAG" autoComplete="off" className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-3 py-2.5 font-mono text-sm text-slate-100 outline-none focus:border-[#ffc800]" />
+            <input value={rightTag} onChange={(event) => updateTag('right', event.target.value)} placeholder="#PLAYER_TAG" autoComplete="off" className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-3 py-2.5 font-mono text-sm text-slate-100 outline-none focus:border-[#ffc800]" />
+            {rosterMembers.length > 0 && (
+              <select value="" onChange={(event) => selectRosterMember('right', event.target.value)} aria-label="Choose second player from clan roster" className="mt-2 w-full rounded-lg border border-slate-700 bg-[#0f141e] px-3 py-2.5 text-xs font-semibold normal-case text-slate-200">
+                <option value="">Choose a player from {rosterClanName}</option>
+                {rosterMembers.map((member) => (
+                  <option key={member.tag} value={normalizeTag(member.tag)}>{member.name} · {member.tag}</option>
+                ))}
+              </select>
+            )}
             {errors.right && <span className="mt-1 block text-xs font-normal normal-case text-rose-300">{errors.right}</span>}
           </label>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-slate-500">Shareable URL contains only the two public player tags.</p>
-          <button type="submit" disabled={loading} className="rounded-lg bg-[#ffc800] px-5 py-2.5 text-xs font-black uppercase tracking-wide text-slate-950 disabled:opacity-50">
-            {loading ? 'Comparing…' : 'Compare profiles'}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={loadClanRoster} disabled={rosterLoading || (!leftTag.trim() && !rightTag.trim())} className="rounded-lg border border-slate-600 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-200 hover:bg-slate-800 disabled:opacity-50">
+              {rosterLoading ? 'Loading roster…' : 'Load clan roster'}
+            </button>
+            <p className="text-xs text-slate-500">Enter one player tag, load their clan roster, then select members without copying tags.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-xs text-slate-500">Shareable URL contains only the two public player tags.</p>
+            <button type="submit" disabled={loading} className="rounded-lg bg-[#ffc800] px-5 py-2.5 text-xs font-black uppercase tracking-wide text-slate-950 disabled:opacity-50">
+              {loading ? 'Comparing…' : 'Compare profiles'}
+            </button>
+          </div>
         </div>
+        {rosterError && <p className="mt-2 text-xs text-rose-300" role="status">{rosterError}</p>}
       </form>
 
       <ClashMessage
