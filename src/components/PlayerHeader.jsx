@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import StatPanel from "./StatPanel.jsx";
 import ItemIcon from "./ItemIcon.jsx";
 import ExperienceBadge from "./ExperienceBadge.jsx";
+import { FavoriteButton } from "./Favorites.jsx";
 import { formatNumber, roleLabel } from "../utils/format.js";
 
 const WAR_PREF_LABEL = { in: "Opted in", out: "Opted out" };
@@ -36,6 +37,7 @@ export default function PlayerHeader({ player }) {
             <h1 className="font-clash text-3xl sm:text-4xl font-extrabold text-white leading-none tracking-wide drop-shadow-sm">
               {player.name}
             </h1>
+            <FavoriteButton type="player" name={player.name} tag={player.tag} />
           </div>
 
           <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[10px] font-medium">

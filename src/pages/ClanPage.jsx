@@ -10,6 +10,7 @@ import CapitalRaidHistory from '../components/CapitalRaidHistory.jsx'
 import RosterReadiness from '../components/RosterReadiness.jsx'
 import RosterOverview from '../components/RosterOverview.jsx'
 import ClashMessage from '../components/ClashMessage.jsx'
+import { FavoriteButton } from '../components/Favorites.jsx'
 
 export default function ClanPage() {
   const { tag } = useParams()
@@ -48,7 +49,8 @@ export default function ClanPage() {
 
   return (
     <div className="mx-auto max-w-7xl py-2 sm:py-4 space-y-6 sm:space-y-8">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <FavoriteButton type="clan" name={clan.name} tag={clan.tag} />
         <Link
           to={`/clan/${encodeURIComponent(tag)}/wars`}
           className="font-clash bg-[#2a77f4] hover:bg-[#3d85f5] text-white font-normal uppercase tracking-wider text-sm px-6 py-3 rounded-xl shadow-[0_4px_0_#1a56b8] hover:shadow-[0_2px_0_#1a56b8] hover:translate-y-[2px] transition-all focus-ring"

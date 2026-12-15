@@ -3,6 +3,7 @@ import SearchBar from '../components/SearchBar.jsx'
 import VillageImport from '../components/VillageImport.jsx'
 import ClashMessage from '../components/ClashMessage.jsx'
 import TagAgeEstimator from '../components/TagAgeEstimator.jsx'
+import Favorites from '../components/Favorites.jsx'
 
 const HOME_TROOP_EMOTES = ['126000000', '126000004', '126000009']
 const CLASH_ASSET_BASE = 'https://assets.clashk.ing'
@@ -51,6 +52,7 @@ export default function Home() {
       <div className="max-w-2xl mx-auto rounded-[1.4rem] border border-slate-700/50 bg-[#182030] p-3 sm:p-4 shadow-xl">
         <SearchBar size="hero" />
       </div>
+      <Favorites />
       <Link to="/compare" className="mt-4 inline-flex rounded-lg border border-slate-700 px-4 py-2 text-xs font-bold uppercase tracking-wide text-slate-300 transition-colors hover:border-[#ffc800]/50 hover:text-[#ffc800]">
         Compare player profiles
       </Link>
@@ -70,27 +72,27 @@ export default function Home() {
         <VillageImport />
       </div>
 
-      <div className="mt-16 grid sm:grid-cols-2 gap-4 text-left">
-        <div className="group bg-[#182030] border border-slate-700/50 rounded-2xl p-6 shadow-md hover:border-slate-500/80 hover:-translate-y-1 transition-all duration-200">
+      <div className="mt-16 grid grid-cols-1 items-stretch gap-4 text-left sm:grid-cols-2">
+        <div className="group flex h-full min-h-[15rem] flex-col rounded-2xl border border-slate-700/50 bg-[#182030] p-5 shadow-md transition-all duration-200 hover:-translate-y-1 hover:border-slate-500/80 sm:min-h-[16rem] sm:p-6">
           <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl bg-[#0f141e] border border-slate-700/50 text-[#ffc800] font-clash text-lg">
             C
           </div>
-          <p className="font-clash text-2xl text-white uppercase tracking-wider mb-2">
+          <p className="mb-2 font-clash text-xl uppercase tracking-wider text-white sm:text-2xl">
             Clan intelligence
           </p>
-          <p className="text-slate-400 text-sm md:text-base leading-relaxed font-medium">
+          <p className="flex-1 text-sm font-medium leading-relaxed text-slate-400 md:text-base">
             Review members, donations, points, war league, clan capital, requirements, and win streaks in one view.
           </p>
         </div>
 
-        <div className="group bg-[#182030] border border-slate-700/50 rounded-2xl p-6 shadow-md hover:border-slate-500/80 hover:-translate-y-1 transition-all duration-200">
+        <div className="group flex h-full min-h-[15rem] flex-col rounded-2xl border border-slate-700/50 bg-[#182030] p-5 shadow-md transition-all duration-200 hover:-translate-y-1 hover:border-slate-500/80 sm:min-h-[16rem] sm:p-6">
           <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl bg-[#0f141e] border border-slate-700/50 text-[#ffc800] font-clash text-lg">
             P
           </div>
-          <p className="font-clash text-2xl text-white uppercase tracking-wider mb-2">
+          <p className="mb-2 font-clash text-xl uppercase tracking-wider text-white sm:text-2xl">
             Player profile
           </p>
-          <p className="text-slate-400 text-sm md:text-base leading-relaxed font-medium">
+          <p className="flex-1 text-sm font-medium leading-relaxed text-slate-400 md:text-base">
             Check town hall, trophies, heroes, troop levels, war stars, achievements, and upgrade progress at a glance.
           </p>
         </div>

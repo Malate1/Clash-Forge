@@ -139,6 +139,10 @@ export function normalizeClashCatalog(rawData) {
       .map((item) => cleanItem(key, item))
   })
 
+  if (items.length === 0) {
+    throw new Error('ClashKing returned no usable game-data entries.')
+  }
+
   for (const { type, item, assetUnavailable } of SUPPLEMENTAL_ITEMS) {
     if (!items.some((entry) =>
       entry.type === type && entry.name.toLowerCase() === item.name.toLowerCase()

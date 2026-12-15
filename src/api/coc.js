@@ -1,4 +1,6 @@
 // Thin client for our own proxy server (see /api or /server).
+import { normalizeTag } from '../utils/tag.js'
+export { normalizeTag } from '../utils/tag.js'
 
 const BASE = import.meta.env.VITE_API_BASE || 'http://localhost:5000/api'
 
@@ -90,11 +92,6 @@ async function request(path) {
   }
 
   return data
-}
-
-export function normalizeTag(raw) {
-  if (!raw) return ''
-  return raw.trim().toUpperCase().replace(/^#/, '').replace(/O/g, '0')
 }
 
 export function getClan(tag) {
