@@ -362,6 +362,24 @@ export default function CurrentWar({ war, clanTag }) {
   const usedAttacks = roster.reduce((sum, member) => sum + (member.attacks?.length || 0), 0)
   const remainingAttacks = Math.max(0, totalAttacks - usedAttacks)
   const yetToAttack = roster.filter((member) => !(member.attacks?.length)).length
+  const attacksAgainstUs = mapAttacksByDefender(them)
+  const attacksAgainstThem = mapAttacksByDefender(us)
+  const bestStarsOnMember = (member, attacksByDefender) => Math.min(
+    3,
+    Math.max(0, Number(bestWarAttack(attacksByDefender.get(normalizeWarTag(member.tag)) || [])?.stars) || 0),
+  )
+  const enemyMembers = them?.members || []
+  const enemyBasesTripled = enemyMembers.filter(
+    (member) => bestStarsOnMember(member, attacksAgainstThem) === 3,
+  ).length
+  const ourBasesTripled = roster.filter(
+    (member) => bestStarsOnMember(member, attacksAgainstUs) === 3,
+  ).length
+  const starsUnclaimed = enemyMembers.reduce(
+    (total, member) => total + 3 - bestStarsOnMember(member, attacksAgainstThem),
+    0,
+  )
+  const attackProgress = totalAttacks ? Math.min(100, (usedAttacks / totalAttacks) * 100) : 0
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -376,11 +394,35 @@ export default function CurrentWar({ war, clanTag }) {
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           <WarProgressStat label="Attacks used" value={`${usedAttacks} / ${totalAttacks}`} />
-          <WarProgressStat label="Attacks remaining" value={remainingAttacks} />
-          <WarProgressStat label="Not attacked" value={yetToAttack} />
-          <WarProgressStat label="Roster" value={roster.length} />
+          <WarProgressStat
+            label={war.state === 'warEnded' ? 'Missed attacks' : 'Attacks remaining'}
+            value={remainingAttacks}
+          />
+          <WarProgressStat
+            label={war.state === 'preparation' ? 'Roster' : 'Not attacked'}
+            value={war.state === 'preparation' ? roster.length : yetToAttack}
+          />
+          <WarProgressStat label="Enemy bases tripled" value={`${enemyBasesTripled} / ${enemyMembers.length}`} />
+          <WarProgressStat label="Our bases tripled" value={`${ourBasesTripled} / ${roster.length}`} />
+          <WarProgressStat label="Stars unclaimed" value={starsUnclaimed} />
+        </div>
+        <div className="mt-3" role="group" aria-label="War attack progress">
+          <div className="mb-1 flex justify-between gap-2 text-[10px] text-slate-400">
+            <span>Attacks used</span>
+            <span>{Math.round(attackProgress)}%</span>
+          </div>
+          <div
+            className="h-2 overflow-hidden rounded-full bg-slate-700/50"
+            role="progressbar"
+            aria-label="Clan attacks used"
+            aria-valuemin={0}
+            aria-valuemax={totalAttacks}
+            aria-valuenow={usedAttacks}
+          >
+            <div className="h-full rounded-full bg-[#ffc800] transition-[width]" style={{ width: `${attackProgress}%` }} />
+          </div>
         </div>
 
         <div className="mt-3 grid grid-cols-1 items-stretch gap-2 sm:mt-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3">
