@@ -28,6 +28,18 @@ const SQUAD_NAMES = new Set([
   'Baby Dragon Squad',
 ])
 
+const SIEGE_MACHINE_NAMES = new Set([
+  'Wall Wrecker',
+  'Battle Blimp',
+  'Stone Slammer',
+  'Siege Barracks',
+  'Log Launcher',
+  'Flame Flinger',
+  'Battle Drill',
+  'Troop Launcher',
+  'Sky Wagon',
+])
+
 export function isSuperTroop(troop) {
   return /^super\s/i.test(troop?.name || '')
 }
@@ -38,4 +50,8 @@ export function isHeroPet(name) {
 
 export function isSquad(name) {
   return SQUAD_NAMES.has(name)
+}
+
+export function isSiegeMachine(name) {
+  return SIEGE_MACHINE_NAMES.has(name)
 }

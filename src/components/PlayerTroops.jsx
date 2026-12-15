@@ -1,21 +1,6 @@
 import ItemIcon from "./ItemIcon.jsx";
-import { isHeroPet, isSquad, isSuperTroop } from "../utils/troops.js";
+import { isHeroPet, isSiegeMachine, isSquad, isSuperTroop } from "../utils/troops.js";
 import armyMaxLevels from "../utils/armyMaxLevels.json";
-
-// Known Siege Machines
-const SIEGE_NAMES = new Set([
-  "Wall Wrecker",
-  "Battle Blimp",
-  "Stone Slammer",
-  "Siege Barracks",
-  "Log Launcher",
-  "Flame Flinger",
-  "Battle Drill",
-	"Troop Launcher",
-	"Sky Wagon",
-
-  
-]);
 
 const ELIXIR_TROOP_NAMES = new Set([
   "Barbarian",
@@ -444,7 +429,7 @@ export default function PlayerTroops({ player }) {
 
   // Categorize home village troops into distinct groups
   const pets = allHomeTroops.filter((t) => isHeroPet(t.name));
-  const siegeMachines = allHomeTroops.filter((t) => SIEGE_NAMES.has(t.name));
+  const siegeMachines = allHomeTroops.filter((t) => isSiegeMachine(t.name));
   const squads = allHomeTroops.filter((t) => isSquad(t.name));
   const standardTroops = allHomeTroops.filter(
     (t) =>

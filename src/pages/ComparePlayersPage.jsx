@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { CocApiError, getClanMembers, getPlayer, normalizeTag } from '../api/coc.js'
 import ItemIcon from '../components/ItemIcon.jsx'
 import { comparePlayerItems } from '../utils/playerComparison.js'
-import { formatNumber } from '../utils/format.js'
 import ClashMessage from '../components/ClashMessage.jsx'
+import PlayerProgressCard from '../components/PlayerProgressCard.jsx'
 
 function itemIconKind(category) {
   if (category === 'Hero') return 'hero'
@@ -16,56 +16,6 @@ function itemIconKind(category) {
 
 function errorMessage(error) {
   return error instanceof CocApiError ? error.message : error?.message || 'Unexpected error while loading this profile.'
-}
-
-function PlayerSummary({ player, side }) {
-  return (
-    <div className="rounded-xl border border-slate-700/50 bg-[#0d121d] p-4">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{side}</p>
-      <h2 className="mt-1 break-words font-clash text-xl text-slate-100">{player.name}</h2>
-      <p className="font-mono text-xs text-slate-400">{player.tag}</p>
-      <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-        <div className="flex min-w-0 items-center gap-1">
-          {player.townHallLevel != null && (
-            <ItemIcon kind="townhall" level={player.townHallLevel} className="h-6 w-6" />
-          )}
-          <span className="text-slate-500">Town Hall</span>
-          <strong className="text-slate-100">{player.townHallLevel ?? '—'}</strong>
-        </div>
-        <div><span className="text-slate-500">Trophies</span><strong className="ml-2 text-slate-100">{formatNumber(player.trophies)}</strong></div>
-        <div className="col-span-2 flex min-w-0 items-center gap-1.5">
-          <span className="shrink-0 text-slate-500">Clan</span>
-          {player.clan?.tag ? (
-            <Link
-              to={`/clan/${encodeURIComponent(player.clan.tag.replace(/^#/, ''))}`}
-              aria-label={`Open ${player.clan.name || 'clan'} page`}
-              className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-slate-100 underline decoration-transparent underline-offset-2 hover:decoration-current focus-ring"
-            >
-              {(player.clan.badgeUrls?.small || player.clan.badgeUrls?.medium) && (
-                <img
-                  src={player.clan.badgeUrls.small || player.clan.badgeUrls.medium}
-                  alt=""
-                  className="h-5 w-5 shrink-0 object-contain"
-                />
-              )}
-              <strong className="truncate">{player.clan.name || 'Clan profile'}</strong>
-            </Link>
-          ) : (
-            <>
-              {(player.clan?.badgeUrls?.small || player.clan?.badgeUrls?.medium) && (
-                <img
-                  src={player.clan.badgeUrls.small || player.clan.badgeUrls.medium}
-                  alt=""
-                  className="h-5 w-5 shrink-0 object-contain"
-                />
-              )}
-              <strong className="truncate text-slate-100">{player.clan?.name || 'No clan'}</strong>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  )
 }
 
 export default function ComparePlayersPage() {
@@ -274,8 +224,8 @@ export default function ComparePlayersPage() {
       {players.left && players.right && (
         <>
           <div className="grid gap-3 md:grid-cols-2">
-            <PlayerSummary player={players.left} side="First player" />
-            <PlayerSummary player={players.right} side="Second player" />
+            <PlayerProgressCard player={players.left} side="Player A" />
+            <PlayerProgressCard player={players.right} side="Player B" />
           </div>
           <section className="overflow-hidden rounded-2xl border border-slate-700/50 bg-[#182030]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/50 p-4">
