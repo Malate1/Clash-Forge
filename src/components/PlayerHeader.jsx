@@ -37,7 +37,13 @@ export default function PlayerHeader({ player }) {
             <h1 className="font-clash text-3xl sm:text-4xl font-extrabold text-white leading-none tracking-wide drop-shadow-sm">
               {player.name}
             </h1>
-            <FavoriteButton type="player" name={player.name} tag={player.tag} />
+            <FavoriteButton
+              type="player"
+              name={player.name}
+              tag={player.tag}
+              townHallLevel={player.townHallLevel}
+              expLevel={player.expLevel}
+            />
           </div>
 
           <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[10px] font-medium">

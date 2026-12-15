@@ -47,6 +47,42 @@ test('removes only the matching type and tag', () => {
   ])
 })
 
+test('stores profile details for clan and player favorites', () => {
+  installStorage()
+
+  addFavorite({
+    type: 'clan',
+    name: 'Clan',
+    tag: '#2PP',
+    badgeUrl: 'https://assets.clashk.ing/badge.png',
+    clanLevel: 12
+  })
+  addFavorite({
+    type: 'player',
+    name: 'Player',
+    tag: '#2PP0LYQ',
+    townHallLevel: 17,
+    expLevel: 230
+  })
+
+  assert.deepEqual(getFavorites(), [
+    {
+      type: 'clan',
+      name: 'Clan',
+      tag: '2PP',
+      badgeUrl: 'https://assets.clashk.ing/badge.png',
+      clanLevel: 12
+    },
+    {
+      type: 'player',
+      name: 'Player',
+      tag: '2PP0LYQ',
+      townHallLevel: 17,
+      expLevel: 230
+    }
+  ])
+})
+
 test('reports malformed saved favorite data', () => {
   installStorage()
   storedValue = '{invalid'
