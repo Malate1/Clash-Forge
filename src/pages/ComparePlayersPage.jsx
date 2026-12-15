@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { CocApiError, getClanMembers, getPlayer, normalizeTag } from '../api/coc.js'
 import ItemIcon from '../components/ItemIcon.jsx'
 import { comparePlayerItems } from '../utils/playerComparison.js'
@@ -35,14 +35,33 @@ function PlayerSummary({ player, side }) {
         <div><span className="text-slate-500">Trophies</span><strong className="ml-2 text-slate-100">{formatNumber(player.trophies)}</strong></div>
         <div className="col-span-2 flex min-w-0 items-center gap-1.5">
           <span className="shrink-0 text-slate-500">Clan</span>
-          {player.clan?.badgeUrls?.small || player.clan?.badgeUrls?.medium ? (
-            <img
-              src={player.clan.badgeUrls.small || player.clan.badgeUrls.medium}
-              alt=""
-              className="h-5 w-5 shrink-0 object-contain"
-            />
-          ) : null}
-          <strong className="truncate text-slate-100">{player.clan?.name || 'No clan'}</strong>
+          {player.clan?.tag ? (
+            <Link
+              to={`/clan/${encodeURIComponent(player.clan.tag.replace(/^#/, ''))}`}
+              aria-label={`Open ${player.clan.name || 'clan'} page`}
+              className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-slate-100 underline decoration-transparent underline-offset-2 hover:decoration-current focus-ring"
+            >
+              {(player.clan.badgeUrls?.small || player.clan.badgeUrls?.medium) && (
+                <img
+                  src={player.clan.badgeUrls.small || player.clan.badgeUrls.medium}
+                  alt=""
+                  className="h-5 w-5 shrink-0 object-contain"
+                />
+              )}
+              <strong className="truncate">{player.clan.name || 'Clan profile'}</strong>
+            </Link>
+          ) : (
+            <>
+              {(player.clan?.badgeUrls?.small || player.clan?.badgeUrls?.medium) && (
+                <img
+                  src={player.clan.badgeUrls.small || player.clan.badgeUrls.medium}
+                  alt=""
+                  className="h-5 w-5 shrink-0 object-contain"
+                />
+              )}
+              <strong className="truncate text-slate-100">{player.clan?.name || 'No clan'}</strong>
+            </>
+          )}
         </div>
       </div>
     </div>
