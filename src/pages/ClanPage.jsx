@@ -8,6 +8,7 @@ import LoadingState from '../components/LoadingState.jsx'
 import ErrorState from '../components/ErrorState.jsx'
 import CapitalRaidHistory from '../components/CapitalRaidHistory.jsx'
 import RosterReadiness from '../components/RosterReadiness.jsx'
+import RosterOverview from '../components/RosterOverview.jsx'
 import ClashMessage from '../components/ClashMessage.jsx'
 
 export default function ClanPage() {
@@ -62,6 +63,7 @@ export default function ClanPage() {
       />
       <ClanCapital clanCapital={clan.clanCapital} />
       <CapitalRaidHistory clanTag={tag} />
+      <RosterOverview members={members || []} />
       <RosterReadiness clan={clan} members={members || []} />
       <div className="space-y-4">
         <h2 className="font-clash text-2xl text-[#ffc800] uppercase tracking-wide drop-shadow-sm">
