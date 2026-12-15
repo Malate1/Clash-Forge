@@ -102,6 +102,10 @@ function CatalogImage({ item, level, className }) {
 function ItemAttributes({ item }) {
   const attributes = [
     item.subcategory && ['Category', item.subcategory],
+    item.duration > 0 && ['Effect duration', formatDuration(item.duration)],
+    item.boost_multiplier > 0 && ['Boost multiplier', `${item.boost_multiplier}×`],
+    item.battle_uses > 0 && ['Battle uses', item.battle_uses],
+    item.activation_expiry > 0 && ['Activation window', formatDuration(item.activation_expiry)],
     item.upgrade_resource && ['Upgrade resource', item.upgrade_resource],
     item.housing_space !== undefined && ['Housing space', item.housing_space],
     item.production_building && [
@@ -126,6 +130,100 @@ function ItemAttributes({ item }) {
       ))}
     </dl>
   )
+}
+
+const RESOURCE_GUIDES = {
+  Gems: 'Premium currency used for purchases and to speed up game actions. Earn it through gameplay rewards, achievements, and obstacle clearing.',
+  Gold: 'Home Village building resource collected by Gold Mines and stored in Gold Storages. Used for many building and wall upgrades.',
+  Elixir: 'Home Village resource collected by Elixir Collectors and stored in Elixir Storages. Used for army training, research, and selected upgrades.',
+  'Dark Elixir': 'Home Village resource gathered from Dark Elixir Drills and stored in Dark Elixir Storages. Used for Dark Elixir troops, heroes, and related upgrades.',
+  'Builder Gold': 'Builder Base resource produced by Gold Mines and held in Builder Gold Storages. Spent on Builder Base construction and upgrades.',
+  'Builder Elixir': 'Builder Base resource produced by Elixir Collectors and held in Builder Elixir Storages. Spent on Builder Base army research and upgrades.',
+  'League Medals': 'Clan War League reward currency. Spend it in the League Shop on items and resources.',
+  'Capital Gold': 'Clan Capital currency used to contribute to district and Capital Hall upgrades. Earned through Capital gameplay and other in-game sources.',
+  'Raid Medals': 'Clan Capital Raid Weekend reward currency. Spend it at the Trader or for Clan Castle reinforcements.',
+  'Shiny Ore': 'Common ore used to upgrade Hero Equipment at the Blacksmith.',
+  'Glowy Ore': 'Rare ore used to upgrade Hero Equipment at the Blacksmith.',
+  'Starry Ore': 'Epic ore used for selected Hero Equipment upgrades at the Blacksmith.',
+  'Medal Event Soft Currency': 'Limited-time event currency used for rewards in its associated event. Availability and shop offers depend on the active event.',
+  'Medal Event Hard Currency': 'Limited-time event currency used for rewards in its associated event. Availability and shop offers depend on the active event.',
+  'Clan Event Currency': 'Currency associated with clan events. Check the current event for its earning rules and available rewards.',
+  'Ranked Medals': 'Currency earned through Ranked play and used for Ranked rewards. The current season determines the available rewards.',
+  'Sparky Stones': 'Special progression currency. Check its current in-game source and shop uses, as these can change with game updates.'
+}
+
+const MAGIC_ITEM_GUIDES = {
+  'Book of Fighting': 'Finishes one troop upgrade immediately, in either village.',
+  'Book of Building': 'Finishes one building upgrade immediately, in either village.',
+  'Book of Spells': 'Finishes one Home Village spell upgrade immediately.',
+  'Book of Heroes': 'Finishes one Hero or Pet upgrade immediately, in either village.',
+  'Book of Everything': 'Finishes one eligible upgrade immediately, in either village.',
+  'Power Potion': 'Raises Troops, Spells, and Siege Machines to the maximum levels allowed by your Town Hall for one hour.',
+  'Resource Potion': 'Doubles Home Village resource collector production for one day.',
+  'Training Potion': 'Temporarily speeds up Home Village army production and Hero regeneration.',
+  'Rune of Gold': 'Fills Home Village Gold Storages.',
+  'Rune of Elixir': 'Fills Home Village Elixir Storages.',
+  'Rune of Dark Elixir': 'Fills Home Village Dark Elixir Storages.',
+  'Rune of Builder Gold': 'Fills Builder Base Gold Storages.',
+  'Rune of Builder Elixir': 'Fills Builder Base Elixir Storages.',
+  'Wall Ring': 'Pays part or all of a wall upgrade cost; higher-level walls may need multiple rings.',
+  'Builder Potion': 'Makes Home Village Builders work ten times faster for one hour. It does not boost the Builder’s Apprentice.',
+  'Hammer of Fighting': 'Upgrades one Troop by one level immediately and covers its resource cost.',
+  'Hammer of Building': 'Upgrades one Building by one level immediately and covers its resource cost; a Builder must be free.',
+  'Hammer of Spells': 'Upgrades one Home Village Spell by one level immediately and covers its resource cost.',
+  'Hammer of Heroes': 'Upgrades one Hero or Pet by one level immediately and covers its resource cost.',
+  'Clock Tower Potion': 'Activates the Builder Base Clock Tower boost for 30 minutes.',
+  'Shovel of Obstacles': 'Makes one obstacle permanently movable so it can be repositioned.',
+  'Hero Potion': 'Raises Heroes and Pets to the maximum levels allowed by your Town Hall for one hour.',
+  'Research Potion': 'Makes Home Village Laboratory research 24 times faster for one hour. It does not boost the Lab Assistant.',
+  'Super Potion': 'Turns one eligible Troop into its Super Troop form for three days.',
+  'Pet Potion': 'Makes Pet House upgrades 24 times faster for one hour.',
+  'Builder Star Jar': 'Immediately makes the Builder Base Star Bonus available.'
+}
+
+const MAGIC_SNACK_GUIDES = {
+  'Builder Bite': 'Doubles Builder speed in the Home Village for one hour. The Builder’s Apprentice is not affected.',
+  'Study Soup': 'Makes Laboratory research and Pet House upgrades four times faster in the Home Village for one hour.',
+  'Mighty Morsel': 'Raises Heroes, Pets, and Equipment to your Town Hall’s maximum level for three battles.',
+  'Power Pancakes': 'Raises Troops, Spells, and Siege Machines to your Town Hall’s maximum level for three battles.',
+  'Training Treat': 'Instantly trains the army; its effect lasts up to 20 minutes or 10 battles.',
+  'Clan Castle Cake': 'Allows free Clan Castle reinforcements for 12 hours. Join a clan and request troops while it is active.',
+  '4x Battle Bake': 'Quadruples Gold, Elixir, and Dark Elixir loot from your next Home Village battle.',
+  '3x Battle Bake': 'Triples Gold, Elixir, and Dark Elixir loot from your next Home Village battle.',
+  '2x Battle Bake': 'Doubles Gold, Elixir, and Dark Elixir loot from your next Home Village battle.',
+  'Clan Castle Slice': 'Automatically fills the Clan Castle with reinforcements for its next eligible battle.',
+  'Star Bonus Snack': 'Refreshes the Home Village Star Bonus, immediately or when the current bonus ends.'
+}
+
+const GUIDE_SOURCES = {
+  resources: {
+    label: 'Resource Buildings wiki',
+    url: 'https://clashofclans.fandom.com/wiki/Resource_Buildings'
+  },
+  magic_items: {
+    label: 'Magic Items wiki',
+    url: 'https://clashofclans.fandom.com/wiki/Magic_Items'
+  },
+  magic_snacks: {
+    label: 'Magic Snacks wiki',
+    url: 'https://clashofclans.fandom.com/wiki/Magic_Snacks'
+  }
+}
+
+function itemGuide(item) {
+  if (item.type === 'resources') {
+    return RESOURCE_GUIDES[item.name] ||
+      'A special event or progression currency. Check the current in-game event for how to earn and spend it.'
+  }
+  if (item.type === 'magic_items') {
+    return MAGIC_ITEM_GUIDES[item.name] ||
+      `A ${item.subcategory || 'magic item'} used to speed up or support progression. Check its in-game description for eligibility and limits.`
+  }
+  if (item.type === 'magic_snacks') {
+    return MAGIC_SNACK_GUIDES[item.name] ||
+      'A consumable that grants a temporary gameplay effect. Check its in-game description for duration and eligible battles.'
+  }
+  return ''
 }
 
 function columnsFor(item) {
@@ -278,7 +376,8 @@ function LevelTable({ item, townHallLimit }) {
 function ItemDetails({ item, townHallLimit, setTownHallLimit, maxTownHall }) {
   const maxLevel = getMaxLevel(item) || 1
   const imageLevel = item.type === 'buildings' || item.type === 'traps' ? maxLevel : 1
-  const isResource = item.type === 'resources'
+  const guide = itemGuide(item)
+  const guideSource = GUIDE_SOURCES[item.type]
   const isNonLevelled = !item.levels.length
 
   return (
@@ -310,13 +409,30 @@ function ItemDetails({ item, townHallLimit, setTownHallLimit, maxTownHall }) {
 
       <ItemAttributes item={item} />
 
-      {isResource && (
-        <p className="mt-4 rounded-lg border border-slate-700/50 bg-[#0f141e] p-3 text-xs leading-relaxed text-slate-300">
-          Resources are currencies, not upgradeable units. Their collectors and storages have
-          level, Town Hall requirement, and cost tables in the Buildings category.
-        </p>
+      {guide && (
+        <div className="mt-4 rounded-lg border border-slate-700/50 bg-[#0f141e] p-3">
+          <p className="text-[9px] font-bold uppercase tracking-wide text-[#ffc800]">
+            {item.type === 'resources' ? 'How it is used' : 'Effect'}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-slate-300">{guide}</p>
+          {item.type === 'resources' && (
+            <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
+              Collector production and storage capacity depend on building level; see the matching buildings in the Buildings category.
+            </p>
+          )}
+          {guideSource && (
+            <a
+              href={guideSource.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-flex text-[10px] font-semibold text-slate-400 underline underline-offset-2 hover:text-slate-200"
+            >
+              Read more: {guideSource.label}
+            </a>
+          )}
+        </div>
       )}
-      {isNonLevelled && !isResource && (
+      {isNonLevelled && !guide && (
         <p className="mt-4 rounded-lg border border-slate-700/50 bg-[#0f141e] p-3 text-xs leading-relaxed text-slate-300">
           This catalog entry has no level progression in the published data. The available
           reference fields are shown above.

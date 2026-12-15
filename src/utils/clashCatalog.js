@@ -49,7 +49,11 @@ const ITEM_FIELDS = [
   'rarity',
   'hero',
   'max_inventory',
-  'gem_value'
+  'gem_value',
+  'duration',
+  'boost_multiplier',
+  'battle_uses',
+  'activation_expiry'
 ]
 
 function isDisplayableValue(value) {
