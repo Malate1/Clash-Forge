@@ -16,6 +16,10 @@ export default function ClanHeader({ clan }) {
   const descriptionHasMore =
     description.length > 100 || description.split(/\r?\n/).length > 2
   const descriptionExpanded = expandedDescriptionTag === clan.tag
+  const countryCode = typeof clan.location?.countryCode === 'string' &&
+    /^[a-z]{2}$/i.test(clan.location.countryCode)
+    ? clan.location.countryCode.toLowerCase()
+    : null
   const details = [
     {
       label: 'Recruitment',
@@ -23,9 +27,8 @@ export default function ClanHeader({ clan }) {
     },
     {
       label: 'Location',
-      value: clan.location?.name
-        ? `${clan.location.name}${clan.location.isCountry && clan.location.countryCode ? ` (${clan.location.countryCode})` : ''}`
-        : null
+      value: clan.location?.name || null,
+      flag: countryCode
     },
     { label: 'War frequency', value: clan.warFrequency?.toLowerCase() || null },
     { label: 'War log', value: clan.isWarLogPublic ? 'Public' : 'Private' },
@@ -73,10 +76,21 @@ export default function ClanHeader({ clan }) {
       </div>
 
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-6">
-        {details.map(({ label, value }) => (
+        {details.map(({ label, value, flag }) => (
           <div key={label} className="min-w-0">
             <dt className="text-[9px] font-bold uppercase tracking-wide text-slate-500">{label}</dt>
-            <dd className="mt-0.5 break-words text-xs font-medium text-slate-300">{value}</dd>
+            <dd className="mt-0.5 flex items-center gap-1.5 break-words text-xs font-medium text-slate-300">
+              <span>{value}</span>
+              {flag && (
+                <img
+                  src={`${CLASH_ASSET_BASE}/country-flags/${flag}.png`}
+                  alt={`${clan.location.name} flag`}
+                  title={clan.location.name}
+                  className="h-3.5 w-5 shrink-0 rounded-sm object-cover"
+                  loading="lazy"
+                />
+              )}
+            </dd>
           </div>
         ))}
       </dl>
