@@ -433,7 +433,7 @@ export default function PlayerTroops({ player }) {
   const squads = allHomeTroops.filter((t) => isSquad(t.name));
   const standardTroops = allHomeTroops.filter(
     (t) =>
-      !isHeroPet(t.name) && !SIEGE_NAMES.has(t.name) && !isSquad(t.name),
+      !isHeroPet(t.name) && !isSiegeMachine(t.name) && !isSquad(t.name),
   );
   const elixirTroops = standardTroops.filter((t) =>
     ELIXIR_TROOP_NAMES.has(t.name),
