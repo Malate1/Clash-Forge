@@ -65,6 +65,7 @@ app.get(['/api/clans/:tag/currentwar/leaguegroup', '/clans/:tag/currentwar/leagu
 app.get(['/api/wars/:warTag', '/wars/:warTag'], (req, res) => forward(res, `/clanwarleagues/wars/${encodedTag(req.params.warTag)}`))
 app.get(['/api/players/:tag', '/players/:tag'], (req, res) => forward(res, `/players/${encodedTag(req.params.tag)}`))
 app.get(['/api/players/:tag/leaguehistory', '/players/:tag/leaguehistory'], (req, res) => forward(res, `/players/${encodedTag(req.params.tag)}/leaguehistory`))
+app.get(['/api/locations/:locationId/rankings/players', '/locations/:locationId/rankings/players'], (req, res) => forward(res, `/locations/${encodeURIComponent(req.params.locationId)}/rankings/players?limit=100`))
 app.get(['/api/leaguetiers/:id', '/leaguetiers/:id'], (req, res) => forward(res, `/leaguetiers/${encodeURIComponent(req.params.id)}`))
 app.get(['/api/health', '/health'], (req, res) => res.json({ ok: true }))
 

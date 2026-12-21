@@ -77,7 +77,11 @@ export default function ClanPage() {
         <h2 className="font-clash text-2xl text-[#ffc800] uppercase tracking-wide drop-shadow-sm">
           Roster
         </h2>
-        <MemberTable members={members} />
+        <MemberTable
+          members={members}
+          locationId={clan.location?.isCountry ? clan.location.id : null}
+          locationName={clan.location?.name || 'Local'}
+        />
       </div>
     </div>
   )

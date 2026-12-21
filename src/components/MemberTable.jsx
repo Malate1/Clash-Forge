@@ -4,7 +4,8 @@ import ItemIcon from './ItemIcon.jsx'
 import ExperienceBadge from './ExperienceBadge.jsx'
 import { formatNumber, roleLabel } from '../utils/format.js'
 import { toastError, toastSuccess } from '../utils/notifications.js'
-import { getPlayer } from '../api/coc.js'
+import { getPlayerRankings } from '../api/coc.js'
+import { normalizeTag } from '../utils/tag.js'
 
 const ROSTER_FILTERS = [
   { id: 'all', label: 'All members' },
@@ -60,14 +61,16 @@ const COLUMNS = [
   { key: 'netDonations', label: 'Net donations' }
 ]
 
-export default function MemberTable({ members = [] }) {
+export default function MemberTable({ members = [], locationId = null, locationName = 'Local' }) {
   const [sortKey, setSortKey] = useState('clanRank')
   const [asc, setAsc] = useState(true)
   const [search, setSearch] = useState('')
   const [rosterFilter, setRosterFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
-  const [legendRanks, setLegendRanks] = useState({})
+  const [leaderboardRanks, setLeaderboardRanks] = useState({})
+  const [rankingsLoading, setRankingsLoading] = useState(true)
+  const [rankingsUnavailable, setRankingsUnavailable] = useState(false)
 
   // 1. Filter members by search input (name or tag)
   const filtered = useMemo(() => {
@@ -113,35 +116,35 @@ export default function MemberTable({ members = [] }) {
 
   useEffect(() => {
     let cancelled = false
-    const membersToLoad = paginated.filter((member) =>
-      member.leagueTier?.name === 'Legend League' &&
-      !Object.prototype.hasOwnProperty.call(legendRanks, member.tag),
-    )
-    if (!membersToLoad.length) return () => { cancelled = true }
-
-    async function loadLegendRanks() {
-      const nextRanks = {}
-      for (let index = 0; index < membersToLoad.length; index += 3) {
-        const batch = membersToLoad.slice(index, index + 3)
-        const results = await Promise.allSettled(
-          batch.map(async (member) => {
-            const player = await getPlayer(member.tag)
-            const rank = player.legendStatistics?.currentSeason?.rank
-            return typeof rank === 'number' && Number.isFinite(rank) ? rank : null
-          }),
-        )
-        results.forEach((result, batchIndex) => {
-          nextRanks[batch[batchIndex].tag] =
-            result.status === 'fulfilled' ? result.value : null
-        })
-      }
-
-      if (!cancelled) setLegendRanks((current) => ({ ...current, ...nextRanks }))
+    setRankingsLoading(true)
+    setRankingsUnavailable(false)
+    setLeaderboardRanks({})
+    const locations = [{ id: 'global', label: 'Global' }]
+    if (locationId && locationId !== 'global') {
+      locations.push({ id: locationId, label: locationName })
     }
 
-    loadLegendRanks()
+    Promise.allSettled(locations.map(({ id }) => getPlayerRankings(id)))
+      .then((results) => {
+        const nextRanks = {}
+        results.forEach((result, index) => {
+          if (result.status !== 'fulfilled' || !Array.isArray(result.value?.items)) return
+          result.value.items.forEach((player) => {
+            const tag = normalizeTag(player?.tag)
+            const rank = Number(player.rank)
+            if (!tag || !Number.isInteger(rank) || rank < 1 || rank > 100) return
+            nextRanks[tag] ||= {}
+            nextRanks[tag][locations[index].label] = rank
+          })
+        })
+        if (!cancelled) {
+          setLeaderboardRanks(nextRanks)
+          setRankingsUnavailable(results.every((result) => result.status === 'rejected'))
+          setRankingsLoading(false)
+        }
+      })
     return () => { cancelled = true }
-  }, [paginated, legendRanks])
+  }, [locationId, locationName])
 
   function toggleSort(key) {
     if (key === sortKey) setAsc((a) => !a)
@@ -219,6 +222,12 @@ export default function MemberTable({ members = [] }) {
           Export filtered CSV
         </button>
       </div>
+
+      {rankingsUnavailable && (
+        <p role="status" className="border-b border-slate-700/50 px-4 py-2 text-xs text-amber-300 sm:px-5">
+          Official leaderboard ranks could not be loaded right now.
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-2 border-b border-slate-700/50 bg-[#131a27] px-4 pb-4 sm:px-5" role="group" aria-label="Filter clan roster">
         {ROSTER_FILTERS.map((filter) => {
@@ -309,14 +318,14 @@ export default function MemberTable({ members = [] }) {
                         />
                       ) : null}
                       <span className="font-medium">{m.leagueTier?.name || 'Unranked'}</span>
-                      {m.leagueTier?.name === 'Legend League' && (
-                        <span className="text-xs font-semibold text-amber-300">
-                          {Object.prototype.hasOwnProperty.call(legendRanks, m.tag)
-                            ? legendRanks[m.tag] === null
-                              ? 'Rank unavailable'
-                              : `#${legendRanks[m.tag]}`
-                            : 'Loading rank…'}
-                        </span>
+                      {rankingsLoading ? (
+                        <span className="text-xs text-slate-500">Loading rank…</span>
+                      ) : Object.entries(leaderboardRanks[normalizeTag(m.tag)] || {}).map(
+                        ([location, rank]) => (
+                          <span key={location} className="text-xs font-semibold text-amber-300">
+                            {location} #{rank}
+                          </span>
+                        ),
                       )}
                     </div>
                   </td>

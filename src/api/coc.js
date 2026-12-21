@@ -126,6 +126,10 @@ export function getPlayer(tag) {
   return request(`/players/${encodeURIComponent(normalizeTag(tag))}`)
 }
 
+export function getPlayerRankings(locationId = 'global') {
+  return request(`/locations/${encodeURIComponent(locationId)}/rankings/players?limit=100`)
+}
+
 export function getPlayerLeagueHistory(tag) {
   return request(`/players/${encodeURIComponent(normalizeTag(tag))}/leaguehistory`)
 }
