@@ -4,6 +4,7 @@ import ItemIcon from './ItemIcon.jsx'
 import ExperienceBadge from './ExperienceBadge.jsx'
 import { formatNumber, roleLabel } from '../utils/format.js'
 import { toastError, toastSuccess } from '../utils/notifications.js'
+import { getPlayer } from '../api/coc.js'
 
 const ROSTER_FILTERS = [
   { id: 'all', label: 'All members' },
@@ -66,6 +67,7 @@ export default function MemberTable({ members = [] }) {
   const [rosterFilter, setRosterFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
+  const [legendRanks, setLegendRanks] = useState({})
 
   // 1. Filter members by search input (name or tag)
   const filtered = useMemo(() => {
@@ -108,6 +110,38 @@ export default function MemberTable({ members = [] }) {
     const start = (currentPage - 1) * pageSize
     return sorted.slice(start, start + pageSize)
   }, [sorted, currentPage, pageSize])
+
+  useEffect(() => {
+    let cancelled = false
+    const membersToLoad = paginated.filter((member) =>
+      member.leagueTier?.name === 'Legend League' &&
+      !Object.prototype.hasOwnProperty.call(legendRanks, member.tag),
+    )
+    if (!membersToLoad.length) return () => { cancelled = true }
+
+    async function loadLegendRanks() {
+      const nextRanks = {}
+      for (let index = 0; index < membersToLoad.length; index += 3) {
+        const batch = membersToLoad.slice(index, index + 3)
+        const results = await Promise.allSettled(
+          batch.map(async (member) => {
+            const player = await getPlayer(member.tag)
+            const rank = player.legendStatistics?.currentSeason?.rank
+            return typeof rank === 'number' && Number.isFinite(rank) ? rank : null
+          }),
+        )
+        results.forEach((result, batchIndex) => {
+          nextRanks[batch[batchIndex].tag] =
+            result.status === 'fulfilled' ? result.value : null
+        })
+      }
+
+      if (!cancelled) setLegendRanks((current) => ({ ...current, ...nextRanks }))
+    }
+
+    loadLegendRanks()
+    return () => { cancelled = true }
+  }, [paginated, legendRanks])
 
   function toggleSort(key) {
     if (key === sortKey) setAsc((a) => !a)
@@ -275,6 +309,15 @@ export default function MemberTable({ members = [] }) {
                         />
                       ) : null}
                       <span className="font-medium">{m.leagueTier?.name || 'Unranked'}</span>
+                      {m.leagueTier?.name === 'Legend League' && (
+                        <span className="text-xs font-semibold text-amber-300">
+                          {Object.prototype.hasOwnProperty.call(legendRanks, m.tag)
+                            ? legendRanks[m.tag] === null
+                              ? 'Rank unavailable'
+                              : `#${legendRanks[m.tag]}`
+                            : 'Loading rank…'}
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td className="px-4 py-3.5 text-[#ffc800] font-clash text-base drop-shadow-sm">
