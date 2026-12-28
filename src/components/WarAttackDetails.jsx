@@ -81,11 +81,11 @@ function TeamAttackList({ side, enemy, attacksPerMember }) {
           </p>
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             {attacksUsed} recorded attack{attacksUsed === 1 ? '' : 's'}
-            {Number.isFinite(Number(side?.expEarned)) && side?.expEarned != null && (
-              <span className="ml-2 text-amber-300">
-                · {Number(side.expEarned).toLocaleString()} XP earned
-              </span>
-            )}
+          </p>
+          <p className="mt-1 text-xs font-semibold text-amber-300">
+            XP earned: {side?.expEarned != null && Number.isFinite(Number(side.expEarned))
+              ? Number(side.expEarned).toLocaleString()
+              : 'Not provided'}
           </p>
         </div>
       </div>

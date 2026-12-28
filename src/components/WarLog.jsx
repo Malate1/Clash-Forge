@@ -46,6 +46,18 @@ export default function WarLog({ items, clanTag }) {
         const archivedWar = findArchivedRegularWar(war, clanTag)
         const isOpen = openIndex === i
 
+        const warWithEarnedXp = archivedWar && {
+          ...archivedWar,
+          clan: {
+            ...archivedWar.clan,
+            expEarned: archivedWar.clan?.expEarned ?? war.clan?.expEarned
+          },
+          opponent: {
+            ...archivedWar.opponent,
+            expEarned: archivedWar.opponent?.expEarned ?? war.opponent?.expEarned
+          }
+        }
+
         return (
           <div key={`${war.endTime || i}-${war.opponent?.tag || i}`} className="space-y-2">
             <div className="bg-[#182030] border-2 border-slate-700/60 rounded-xl p-3 sm:p-4 flex flex-col md:flex-row md:flex-wrap items-stretch md:items-center justify-between gap-3 md:gap-4 hover:border-slate-500/80 transition-all duration-200 shadow-md overflow-hidden">
@@ -111,8 +123,8 @@ export default function WarLog({ items, clanTag }) {
             </div>
 
             {isOpen && (
-              archivedWar ? (
-                <WarAttackDetails war={archivedWar} onClose={() => setOpenIndex(null)} />
+              warWithEarnedXp ? (
+                <WarAttackDetails war={warWithEarnedXp} onClose={() => setOpenIndex(null)} />
               ) : (
                 <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 text-sm text-slate-300">
                   <p className="font-clash uppercase tracking-wide text-[#ffc800]">Attack details unavailable</p>
