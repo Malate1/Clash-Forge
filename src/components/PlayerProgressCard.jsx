@@ -44,7 +44,7 @@ export default function PlayerProgressCard({ player, side }) {
   const progress = getPlayerProgress(player, armyMaxLevels)
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-slate-700/60 bg-gradient-to-br from-[#1a2435] to-[#101722] p-4 shadow-lg sm:p-5">
+    <article className="player-progress-card overflow-hidden rounded-2xl border border-slate-700/60 bg-gradient-to-br from-[#1a2435] to-[#101722] p-4 shadow-lg sm:p-5">
       <header className="flex min-w-0 items-center gap-3">
         <ItemIcon
           kind="townhall"
@@ -76,7 +76,7 @@ export default function PlayerProgressCard({ player, side }) {
         </div>
       </header>
 
-      <div className="mt-4 rounded-xl border border-slate-700/40 bg-black/15 p-3">
+      <div className="player-progress-summary mt-4 rounded-xl border border-slate-700/40 bg-black/15 p-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">
@@ -118,7 +118,7 @@ export default function PlayerProgressCard({ player, side }) {
               <div
                 key={hero.id}
                 title={`${hero.name} · Level ${hero.level}/${hero.maxLevel}`}
-                className="flex min-w-0 flex-col items-center rounded-lg border border-slate-700/30 bg-black/10 px-1.5 py-2"
+                className="player-progress-hero flex min-w-0 flex-col items-center rounded-lg border border-slate-700/30 bg-black/10 px-1.5 py-2"
               >
                 <ItemIcon kind="hero" name={hero.name} className="h-8 w-8 object-contain" />
                 <span className="mt-1 w-full truncate text-center text-[9px] font-semibold text-slate-300">
@@ -136,7 +136,7 @@ export default function PlayerProgressCard({ player, side }) {
             <div
               key={category.name}
               title={category.name}
-              className="min-w-0 rounded-lg border border-slate-700/35 bg-black/10 p-2.5"
+              className="player-progress-category min-w-0 rounded-lg border border-slate-700/35 bg-black/10 p-2.5"
             >
               <div className="flex items-center gap-1.5">
                 {category.items[0] && (
@@ -173,7 +173,7 @@ export default function PlayerProgressCard({ player, side }) {
           Item level data is not available to calculate progression for this profile.
         </p>
       )}
-      <p className="mt-3 text-[9px] leading-relaxed text-slate-600">
+      <p className="player-progress-footnote mt-3 text-[9px] leading-relaxed text-slate-600">
         Progress is calculated from troop, hero, spell, pet, siege machine, and equipment levels available in the profile.
       </p>
     </article>

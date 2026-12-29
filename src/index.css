@@ -175,6 +175,26 @@ html:not(.dark) main .text-cyan-300 { color: var(--status-info-text) !important;
 html:not(.dark) main .text-fuchsia-400 { color: var(--status-purple-text) !important; }
 html:not(.dark) main .hover\:text-yellow-300:hover { color: var(--gold-text) !important; }
 
+html:not(.dark) main .player-progress-card {
+  border-color: #d7dee8 !important;
+  background: linear-gradient(135deg, #fff 0%, #f1f5f9 100%) !important;
+}
+html:not(.dark) main .player-progress-summary,
+html:not(.dark) main .player-progress-hero,
+html:not(.dark) main .player-progress-category {
+  border-color: #dbe3ed !important;
+  background-color: #fff !important;
+}
+html:not(.dark) main .player-progress-summary {
+  background-color: #f8fafc !important;
+}
+html:not(.dark) main .player-progress-card .bg-slate-800 {
+  background-color: #e2e8f0 !important;
+}
+html:not(.dark) main .player-progress-footnote {
+  color: #64748b !important;
+}
+
 html:not(.dark) .war-log-view-button {
   border-color: #b77900 !important;
   background-color: #f5c542 !important;
