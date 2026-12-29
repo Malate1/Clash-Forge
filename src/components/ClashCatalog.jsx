@@ -597,7 +597,7 @@ export default function ClashCatalog() {
                 setTypeFilter(type.key)
                 setSelectedId('')
               }}
-              className={`min-h-9 shrink-0 rounded-lg border px-3 py-2 text-[10px] font-bold transition-colors focus-ring ${
+              className={`catalog-type-filter min-h-9 shrink-0 rounded-lg border px-3 py-2 text-[10px] font-bold transition-colors focus-ring ${
                 typeFilter === type.key
                   ? 'border-slate-500 bg-slate-700 text-white'
                   : 'border-slate-700/50 bg-[#0f141e] text-slate-400 hover:text-white'
