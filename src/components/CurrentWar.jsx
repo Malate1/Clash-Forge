@@ -6,6 +6,7 @@ import { makeWarPlanBackup, parseWarPlanBackup, readWarPlan, saveWarPlan } from 
 import { Swal, toastError, toastSuccess } from '../utils/notifications.js'
 import ItemIcon from './ItemIcon.jsx'
 import WarAttackDetails from './WarAttackDetails.jsx'
+import WarStatsChart from './WarStatsChart.jsx'
 
 function SideCard({ side, accent = false, attacksPerMember }) {
   const [expanded, setExpanded] = useState(false)
@@ -360,6 +361,12 @@ export default function CurrentWar({ war, clanTag }) {
   const roster = us?.members || []
   const totalAttacks = roster.length * attacksPerMember
   const usedAttacks = roster.reduce((sum, member) => sum + (member.attacks?.length || 0), 0)
+  const opponentMembers = them?.members || []
+  const opponentAttacksUsed = opponentMembers.reduce(
+    (sum, member) => sum + (member.attacks?.length || 0),
+    0,
+  )
+  const opponentTotalAttacks = opponentMembers.length * attacksPerMember
   const remainingAttacks = Math.max(0, totalAttacks - usedAttacks)
   const yetToAttack = roster.filter((member) => !(member.attacks?.length)).length
   const attacksAgainstUs = mapAttacksByDefender(them)
@@ -380,6 +387,32 @@ export default function CurrentWar({ war, clanTag }) {
     0,
   )
   const attackProgress = totalAttacks ? Math.min(100, (usedAttacks / totalAttacks) * 100) : 0
+  const maxStars = Math.max(1, (war.teamSize || 0) * 3)
+  const warStats = [
+    {
+      label: 'Stars',
+      leftValue: us?.stars ?? 0,
+      rightValue: them?.stars ?? 0,
+      leftPercentage: ((us?.stars ?? 0) / maxStars) * 100,
+      rightPercentage: ((them?.stars ?? 0) / maxStars) * 100,
+    },
+    {
+      label: 'Destruction',
+      leftValue: `${(us?.destructionPercentage ?? 0).toFixed(1)}%`,
+      rightValue: `${(them?.destructionPercentage ?? 0).toFixed(1)}%`,
+      leftPercentage: us?.destructionPercentage ?? 0,
+      rightPercentage: them?.destructionPercentage ?? 0,
+    },
+    {
+      label: 'Attacks',
+      leftValue: `${usedAttacks}/${totalAttacks}`,
+      rightValue: `${opponentAttacksUsed}/${opponentTotalAttacks}`,
+      leftPercentage: totalAttacks ? (usedAttacks / totalAttacks) * 100 : 0,
+      rightPercentage: opponentTotalAttacks
+        ? (opponentAttacksUsed / opponentTotalAttacks) * 100
+        : 0,
+    },
+  ]
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -431,6 +464,10 @@ export default function CurrentWar({ war, clanTag }) {
             VS
           </div>
           <SideCard side={them} attacksPerMember={attacksPerMember} />
+        </div>
+
+        <div className="mt-4">
+          <WarStatsChart left={us} right={them} metrics={warStats} title="War stats" />
         </div>
 
         <div className="mt-3 flex justify-end border-t border-slate-700/50 pt-3 sm:mt-4 sm:pt-4">

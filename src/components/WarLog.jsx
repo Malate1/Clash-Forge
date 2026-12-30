@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { formatDate } from '../utils/format.js'
 import { findArchivedRegularWar } from '../utils/warArchive.js'
 import WarAttackDetails from './WarAttackDetails.jsx'
+import WarStatsChart from './WarStatsChart.jsx'
 
 const RESULT_STYLE = {
   win: {
@@ -57,6 +58,23 @@ export default function WarLog({ items, clanTag }) {
             expEarned: archivedWar.opponent?.expEarned ?? war.opponent?.expEarned
           }
         }
+        const maxStars = Math.max(1, (war.teamSize || 0) * 3)
+        const warStats = [
+          {
+            label: 'Stars',
+            leftValue: war.clan?.stars ?? 0,
+            rightValue: war.opponent?.stars ?? 0,
+            leftPercentage: ((war.clan?.stars ?? 0) / maxStars) * 100,
+            rightPercentage: ((war.opponent?.stars ?? 0) / maxStars) * 100,
+          },
+          {
+            label: 'Destruction',
+            leftValue: `${(war.clan?.destructionPercentage ?? 0).toFixed(1)}%`,
+            rightValue: `${(war.opponent?.destructionPercentage ?? 0).toFixed(1)}%`,
+            leftPercentage: war.clan?.destructionPercentage ?? 0,
+            rightPercentage: war.opponent?.destructionPercentage ?? 0,
+          },
+        ]
 
         return (
           <div key={`${war.endTime || i}-${war.opponent?.tag || i}`} className="space-y-2">
@@ -121,6 +139,13 @@ export default function WarLog({ items, clanTag }) {
                 </button>
               </div>
             </div>
+
+            <WarStatsChart
+              left={war.clan}
+              right={war.opponent}
+              metrics={warStats}
+              title="War stats"
+            />
 
             {isOpen && (
               warWithEarnedXp ? (
