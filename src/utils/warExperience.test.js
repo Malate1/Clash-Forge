@@ -42,10 +42,67 @@ test('adds the 60 percent star milestone and finished-war win bonus', () => {
   assert.equal(estimate.reportedXp, 96)
 })
 
+test('matches the 35-base TH8-19 war XP maximum breakdown', () => {
+  const townHallCounts = {
+    19: 2,
+    18: 2,
+    17: 3,
+    16: 5,
+    15: 2,
+    14: 4,
+    13: 6,
+    12: 2,
+    11: 4,
+    10: 2,
+    9: 2,
+    8: 1,
+  }
+  const defenders = Object.entries(townHallCounts).flatMap(
+    ([townhallLevel, count], groupIndex) =>
+      Array.from({ length: count }, (_, index) => ({
+        tag: `#DEF${groupIndex}-${index}`,
+        townhallLevel: Number(townhallLevel),
+      })),
+  )
+  const attackingSide = {
+    members: [
+      {
+        attacks: defenders.map((defender) => ({
+          defenderTag: defender.tag,
+          stars: 1,
+        })),
+      },
+    ],
+  }
+  const defendingSide = { members: defenders }
+
+  const win = calculateWarExperience({
+    attackingSide,
+    defendingSide,
+    stars: 63,
+    isWarEnded: true,
+    won: true,
+  })
+  const lossOrDraw = calculateWarExperience({
+    attackingSide,
+    defendingSide,
+    stars: 63,
+    isWarEnded: true,
+    won: false,
+  })
+
+  assert.equal(defenders.length, 35)
+  assert.equal(win.baseXpUpperBound, 399)
+  assert.equal(win.starBonusXp, 35)
+  assert.equal(win.winBonusXp, 50)
+  assert.equal(win.estimatedTotalXp, 484)
+  assert.equal(lossOrDraw.estimatedTotalXp, 434)
+})
+
 test('reports unknown base caps without inventing XP', () => {
   const estimate = calculateWarExperience({
     attackingSide: { members: [{ attacks: [{ defenderTag: '#NEW', stars: 1 }] }] },
-    defendingSide: { members: [{ tag: '#NEW', townhallLevel: 18 }] },
+    defendingSide: { members: [{ tag: '#NEW', townhallLevel: 20 }] },
     stars: 1,
   })
 

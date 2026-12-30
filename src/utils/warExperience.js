@@ -16,6 +16,8 @@ const MAX_BASE_XP_BY_TOWN_HALL = {
   15: 13,
   16: 14,
   17: 15,
+  18: 15,
+  19: 15,
 }
 
 function normalizeTag(tag) {
