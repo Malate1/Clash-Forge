@@ -7,6 +7,64 @@ import { Swal, toastError, toastSuccess } from '../utils/notifications.js'
 import ItemIcon from './ItemIcon.jsx'
 import WarAttackDetails from './WarAttackDetails.jsx'
 import WarStatsChart from './WarStatsChart.jsx'
+import { calculateWarExperience } from '../utils/warExperience.js'
+
+function WarExperienceSummary({ experience, isWarEnded }) {
+  const xpLabel = experience.reportedXp === null
+    ? experience.basesWithoutKnownCap > 0
+      ? `Known cap subtotal: up to ${experience.estimatedTotalXp.toLocaleString()} XP`
+      : `Up to ${experience.estimatedTotalXp.toLocaleString()} XP`
+    : `${experience.reportedXp.toLocaleString()} XP reported`
+  const thresholdLabel = `${experience.starBonusXp} XP`
+  const winBonusLabel = isWarEnded
+    ? `${experience.winBonusXp} XP`
+    : 'Up to 50 XP if won'
+
+  return (
+    <section
+      aria-label="Current clan war experience"
+      className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 sm:p-4"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-clash text-sm uppercase tracking-wide text-[#ffc800]">
+          Clan XP earned this war
+        </h2>
+        <p className="font-clash text-lg font-bold text-slate-100">{xpLabel}</p>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <WarProgressStat
+          label="Stars"
+          value={`${experience.stars}/${experience.maximumStars}`}
+        />
+        <WarProgressStat
+          label="Enemy bases starred"
+          value={`${experience.firstStarredBases}/${experience.totalBases}`}
+        />
+        <WarProgressStat
+          label="Base XP (maximum)"
+          value={`${experience.baseXpUpperBound} XP`}
+        />
+        <WarProgressStat label="Star milestone XP" value={thresholdLabel} />
+        <WarProgressStat label="War win bonus" value={winBonusLabel} />
+      </div>
+      <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
+        Base XP varies by target strength; the estimate uses maximum XP by Town Hall.
+        {experience.basesWithoutKnownCap > 0 &&
+          ` ${experience.basesWithoutKnownCap} starred base${experience.basesWithoutKnownCap === 1 ? '' : 's'} lack a published Town Hall cap and are excluded.`}
+        {' '}Star milestones award 10 XP at 40% of possible stars and 25 more at 60%.
+        {' '}
+        <a
+          href="https://clashofclans.fandom.com/wiki/Clan_Perks"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-cyan-300 underline underline-offset-2 hover:text-cyan-200"
+        >
+          XP rules
+        </a>
+      </p>
+    </section>
+  )
+}
 
 function SideCard({ side, accent = false, attacksPerMember }) {
   const [expanded, setExpanded] = useState(false)
@@ -387,6 +445,19 @@ export default function CurrentWar({ war, clanTag }) {
     0,
   )
   const attackProgress = totalAttacks ? Math.min(100, (usedAttacks / totalAttacks) * 100) : 0
+  const isWarEnded = war.state === 'warEnded'
+  const ourWarWon =
+    Number(us?.stars || 0) > Number(them?.stars || 0) ||
+    (Number(us?.stars || 0) === Number(them?.stars || 0) &&
+      Number(us?.destructionPercentage || 0) >
+        Number(them?.destructionPercentage || 0))
+  const warExperience = calculateWarExperience({
+    attackingSide: us,
+    defendingSide: them,
+    stars: us?.stars,
+    isWarEnded,
+    won: ourWarWon,
+  })
   const maxStars = Math.max(1, (war.teamSize || 0) * 3)
   const warStats = [
     {
@@ -456,6 +527,13 @@ export default function CurrentWar({ war, clanTag }) {
           >
             <div className="h-full rounded-full bg-[#ffc800] transition-[width]" style={{ width: `${attackProgress}%` }} />
           </div>
+        </div>
+
+        <div className="mt-4">
+          <WarExperienceSummary
+            experience={warExperience}
+            isWarEnded={isWarEnded}
+          />
         </div>
 
         <div className="mt-3 grid grid-cols-1 items-stretch gap-2 sm:mt-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3">
