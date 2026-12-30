@@ -1,6 +1,149 @@
 import ItemIcon from "./ItemIcon.jsx";
 import { isHeroPet, isSiegeMachine, isSquad, isSuperTroop } from "../utils/troops.js";
 import armyMaxLevels from "../utils/armyMaxLevels.json";
+import { getPlayerProgress } from "../utils/playerProgress.js";
+import { isAirTroop, summarizeTroopProgress } from "../utils/troopProgress.js";
+
+function ProgressBarChart({ label, percentage, color = "bg-gradient-to-r from-blue-500 to-cyan-400" }) {
+  const value = percentage ?? 0;
+  return (
+    <div
+      className="troop-progress-track h-2 overflow-hidden rounded-full bg-slate-800"
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={value}
+    >
+      <div
+        className={`h-full rounded-full transition-[width] ${color}`}
+        style={{ width: `${value}%` }}
+      />
+    </div>
+  );
+}
+
+function ProgressionSummary({ player, troops }) {
+  const progression = getPlayerProgress(player, armyMaxLevels);
+  const groundTroops = troops.filter((troop) => !isAirTroop(troop.name));
+  const airTroops = troops.filter((troop) => isAirTroop(troop.name));
+  const groundProgress = summarizeTroopProgress(
+    groundTroops,
+    player.townHallLevel,
+    armyMaxLevels,
+  );
+  const airProgress = summarizeTroopProgress(
+    airTroops,
+    player.townHallLevel,
+    armyMaxLevels,
+  );
+  const troopGroups = [
+    { name: "Ground troops", progress: groundProgress, color: "bg-gradient-to-r from-amber-500 to-yellow-300" },
+    { name: "Air troops", progress: airProgress, color: "bg-gradient-to-r from-sky-500 to-cyan-300" },
+  ];
+
+  return (
+    <section
+      aria-label="Player progression summary"
+      className="rounded-2xl border border-slate-700/50 bg-[#182030] p-4 shadow-md sm:p-5"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="font-clash text-xl uppercase tracking-wide text-slate-100">
+            Progression Summary
+          </h2>
+          <p className="mt-1 text-xs text-slate-400">
+            Levels are compared with the maximum available at this player&apos;s Town Hall.
+          </p>
+        </div>
+        <p className="font-clash text-2xl text-[#ffc800]">
+          {progression.overallPercentage === null ? "—" : `${progression.overallPercentage}%`}
+          <span className="ml-1 text-[10px] font-sans font-semibold uppercase tracking-wide text-slate-400">
+            overall
+          </span>
+        </p>
+      </div>
+
+      <div className="mt-3">
+        <ProgressBarChart
+          label="Overall tracked progression"
+          percentage={progression.overallPercentage}
+        />
+      </div>
+
+      {progression.categories.length > 0 && (
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {progression.categories.map((category) => (
+            <div
+              key={category.name}
+              className="troop-progress-category min-w-0 rounded-xl border border-slate-700/40 bg-black/10 p-2.5"
+            >
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="truncate text-[10px] font-bold uppercase tracking-wide text-slate-300">
+                  {category.name}
+                </span>
+                <span className="shrink-0 text-xs font-bold text-slate-100">
+                  {category.percentage}%
+                </span>
+              </div>
+              <ProgressBarChart
+                label={`${category.name} progression`}
+                percentage={category.percentage}
+              />
+              <p className="mt-1 text-[9px] text-slate-500">
+                {category.remainingLevels.toLocaleString()} levels remaining
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-4">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="font-clash text-sm uppercase tracking-wide text-slate-100">
+            Ground &amp; Air Troops
+          </h3>
+          <a
+            href="https://assets.clashk.ing/static_data.json"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[10px] text-cyan-300 underline underline-offset-2 hover:text-cyan-200"
+          >
+            Flight data: ClashKing
+          </a>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {troopGroups.map(({ name, progress, color }) => (
+            <div
+              key={name}
+              className="troop-progress-category rounded-xl border border-slate-700/40 bg-black/10 p-3"
+            >
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-200">{name}</span>
+                <span className="font-clash text-lg text-slate-100">
+                  {progress.percentage === null ? "—" : `${progress.percentage}%`}
+                </span>
+              </div>
+              <ProgressBarChart
+                label={`${name} progression`}
+                percentage={progress.percentage}
+                color={color}
+              />
+              <p className="mt-1.5 text-[10px] text-slate-500">
+                {progress.itemCount
+                  ? `${progress.maxedCount}/${progress.itemCount} maxed · ${progress.remainingLevels.toLocaleString()} levels remaining`
+                  : "No troop levels available"}
+              </p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-[9px] leading-relaxed text-slate-500">
+          Counts Home Village troops only; temporary Super Troops, pets, siege machines, and squads are excluded.
+        </p>
+      </div>
+    </section>
+  );
+}
 
 const ELIXIR_TROOP_NAMES = new Set([
   "Barbarian",
@@ -446,6 +589,7 @@ export default function PlayerTroops({ player }) {
       !ELIXIR_TROOP_NAMES.has(t.name) &&
       !DARK_ELIXIR_TROOP_NAMES.has(t.name),
   );
+  const displayedTroops = [...elixirTroops, ...darkElixirTroops, ...otherTroops];
 
   const hasAnything =
     homeHeroes.length ||
@@ -459,6 +603,8 @@ export default function PlayerTroops({ player }) {
 
   return (
     <div className="space-y-8">
+      <ProgressionSummary player={player} troops={displayedTroops} />
+
       {/* Heroes */}
       <Group
         title="Heroes"
