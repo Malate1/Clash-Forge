@@ -48,16 +48,27 @@ export function calculateWarExperience({
   )
   let baseXpUpperBound = 0
   let basesWithoutKnownCap = 0
+  const baseXpByTownHall = new Map()
 
   for (const tag of firstStarredTags) {
     const defender = defenderByTag.get(tag)
     const townHallLevel = Number(defender?.townhallLevel)
     const baseXpCap = MAX_BASE_XP_BY_TOWN_HALL[townHallLevel]
+    const groupKey = baseXpCap === undefined ? 'unknown' : townHallLevel
+    const group = baseXpByTownHall.get(groupKey) || {
+      townHallLevel: baseXpCap === undefined ? null : townHallLevel,
+      bases: 0,
+      xpPerBase: baseXpCap === undefined ? null : baseXpCap,
+      xpUpperBound: 0,
+    }
+    group.bases += 1
     if (baseXpCap === undefined) {
       basesWithoutKnownCap += 1
-      continue
+    } else {
+      group.xpUpperBound += baseXpCap
+      baseXpUpperBound += baseXpCap
     }
-    baseXpUpperBound += baseXpCap
+    baseXpByTownHall.set(groupKey, group)
   }
 
   const starBonusXp =
@@ -75,6 +86,9 @@ export function calculateWarExperience({
     totalBases: defenders.length,
     starBonusXp,
     baseXpUpperBound,
+    baseXpByTownHall: [...baseXpByTownHall.values()].sort(
+      (a, b) => (b.townHallLevel ?? 0) - (a.townHallLevel ?? 0),
+    ),
     basesWithoutKnownCap,
     winBonusXp,
     estimatedTotalXp: baseXpUpperBound + starBonusXp + winBonusXp,

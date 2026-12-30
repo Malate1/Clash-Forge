@@ -47,8 +47,32 @@ function WarExperienceSummary({ experience, isWarEnded }) {
         <WarProgressStat label="Star milestone XP" value={thresholdLabel} />
         <WarProgressStat label="War win bonus" value={winBonusLabel} />
       </div>
+      {experience.baseXpByTownHall.length > 0 && (
+        <div className="mt-3 border-t border-slate-700/60 pt-3">
+          <h3 className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+            Base XP by Town Hall (first-starred bases)
+          </h3>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
+            {experience.baseXpByTownHall.map((group) => (
+              <div
+                key={group.townHallLevel ?? 'unknown'}
+                className="flex items-center justify-between gap-2 rounded-md border border-slate-700/50 bg-slate-900/40 px-2 py-1.5 text-[10px]"
+              >
+                <span className="font-bold text-slate-300">
+                  {group.townHallLevel === null ? 'Unknown TH' : `TH${group.townHallLevel}`}
+                </span>
+                <span className="text-right text-slate-400">
+                  {group.xpPerBase === null
+                    ? `${group.bases} base${group.bases === 1 ? '' : 's'} · cap unknown`
+                    : `${group.bases} × up to ${group.xpPerBase} = ${group.xpUpperBound} XP`}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
-        Base XP varies by target strength; the estimate uses maximum XP by Town Hall.
+        Base XP is awarded the first time a base earns at least one star and varies by target strength; displayed values use maximum XP by Town Hall.
         {experience.basesWithoutKnownCap > 0 &&
           ` ${experience.basesWithoutKnownCap} starred base${experience.basesWithoutKnownCap === 1 ? '' : 's'} lack a published Town Hall cap and are excluded.`}
         {' '}Star milestones award 10 XP at 40% of possible stars and 25 more at 60%.

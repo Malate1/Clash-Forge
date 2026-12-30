@@ -93,6 +93,27 @@ test('matches the 35-base TH8-19 war XP maximum breakdown', () => {
 
   assert.equal(defenders.length, 35)
   assert.equal(win.baseXpUpperBound, 399)
+  assert.deepEqual(
+    win.baseXpByTownHall.map(({ townHallLevel, bases, xpUpperBound }) => [
+      townHallLevel,
+      bases,
+      xpUpperBound,
+    ]),
+    [
+      [19, 2, 30],
+      [18, 2, 30],
+      [17, 3, 45],
+      [16, 5, 70],
+      [15, 2, 26],
+      [14, 4, 48],
+      [13, 6, 66],
+      [12, 2, 20],
+      [11, 4, 36],
+      [10, 2, 14],
+      [9, 2, 10],
+      [8, 1, 4],
+    ],
+  )
   assert.equal(win.starBonusXp, 35)
   assert.equal(win.winBonusXp, 50)
   assert.equal(win.estimatedTotalXp, 484)
@@ -109,4 +130,7 @@ test('reports unknown base caps without inventing XP', () => {
   assert.equal(estimate.firstStarredBases, 1)
   assert.equal(estimate.baseXpUpperBound, 0)
   assert.equal(estimate.basesWithoutKnownCap, 1)
+  assert.deepEqual(estimate.baseXpByTownHall, [
+    { townHallLevel: null, bases: 1, xpPerBase: null, xpUpperBound: 0 },
+  ])
 })
