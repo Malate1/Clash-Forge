@@ -9,7 +9,7 @@ import WarAttackDetails from './WarAttackDetails.jsx'
 import WarStatsChart from './WarStatsChart.jsx'
 import { calculateWarExperience } from '../utils/warExperience.js'
 
-function WarExperienceSummary({ experience, isWarEnded }) {
+function WarExperienceSummary({ experience, isWarEnded, snapshotAt }) {
   const xpLabel = experience.reportedXp === null
     ? experience.basesWithoutKnownCap > 0
       ? `Known cap subtotal: up to ${experience.estimatedTotalXp.toLocaleString()} XP`
@@ -31,6 +31,11 @@ function WarExperienceSummary({ experience, isWarEnded }) {
         </h2>
         <p className="font-clash text-lg font-bold text-slate-100">{xpLabel}</p>
       </div>
+      {snapshotAt && (
+        <p className="mt-1 text-right text-[10px] text-slate-400">
+          Snapshot loaded {formatDateTime(snapshotAt)}
+        </p>
+      )}
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
         <WarProgressStat
           label="Stars"
@@ -422,7 +427,7 @@ function WarRosterMatchups({ us, them, attacksPerMember }) {
   )
 }
 
-export default function CurrentWar({ war, clanTag }) {
+export default function CurrentWar({ war, clanTag, snapshotAt }) {
   const [showAttacks, setShowAttacks] = useState(false)
 
   useEffect(() => {
@@ -557,6 +562,7 @@ export default function CurrentWar({ war, clanTag }) {
           <WarExperienceSummary
             experience={warExperience}
             isWarEnded={isWarEnded}
+            snapshotAt={snapshotAt}
           />
         </div>
 

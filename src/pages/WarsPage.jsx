@@ -22,10 +22,12 @@ export default function WarsPage() {
   const [data, setData] = useState({ current: null, log: null, cwl: null })
   const [loading, setLoading] = useState({ current: false, log: false, cwl: false })
   const [error, setError] = useState({ current: null, log: null, cwl: null })
+  const [currentWarSnapshotAt, setCurrentWarSnapshotAt] = useState(null)
 
   useEffect(() => {
     setData({ current: null, log: null, cwl: null })
     setError({ current: null, log: null, cwl: null })
+    setCurrentWarSnapshotAt(null)
     setActiveTab('current')
   }, [tag])
 
@@ -42,7 +44,12 @@ export default function WarsPage() {
     setError((e) => ({ ...e, [activeTab]: null }))
 
     fetchers[activeTab]()
-      .then((res) => setData((d) => ({ ...d, [activeTab]: res })))
+      .then((res) => {
+        setData((d) => ({ ...d, [activeTab]: res }))
+        if (activeTab === 'current') {
+          setCurrentWarSnapshotAt(new Date().toISOString())
+        }
+      })
       .catch((err) => {
         if (activeTab === 'cwl' && err instanceof CocApiError && err.status === 404) {
           setData((d) => ({ ...d, cwl: { state: 'notInWar' } }))
@@ -110,7 +117,11 @@ export default function WarsPage() {
       {!loading[activeTab] && !error[activeTab] && data[activeTab] && (
         <div className="pt-2">
           {activeTab === 'current' && (
-            <CurrentWar war={data.current} clanTag={`#${normalizeTag(tag)}`} />
+            <CurrentWar
+              war={data.current}
+              clanTag={`#${normalizeTag(tag)}`}
+              snapshotAt={currentWarSnapshotAt}
+            />
           )}
           {activeTab === 'log' && (
             <WarLog items={data.log.items} clanTag={`#${normalizeTag(tag)}`} />
